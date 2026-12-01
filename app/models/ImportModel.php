@@ -11,26 +11,40 @@ class ImportModel
     }
 
     /**
-     * Lấy danh sách kho đang hoạt động.
-     */
-    public function getActiveWarehouses(): array
+ * Lấy danh sách kho đang hoạt động theo loại nhập.
+ *
+ * NGUYEN_LIEU  -> KHO01
+ * THANH_PHAM   -> KHO02
+ */
+    public function getActiveWarehouses(string $type): array
     {
-        $sql = "SELECT
-            k.MaKho,
-            k.TenKho,
-            k.SucChua,
-            COALESCE(t.TongTon, 0) AS TongTon,
-            k.SucChua - COALESCE(t.TongTon, 0) AS SucChuaConLai
-        FROM kho k
-        LEFT JOIN (
-            SELECT MaKho, SUM(SoLuongTon) AS TongTon
-            FROM ton_kho
-            GROUP BY MaKho
-        ) t ON t.MaKho = k.MaKho
-        WHERE k.TrangThai = 'ACTIVE'
-                ";
+        $warehouseId = match ($type) {
+            'NGUYEN_LIEU' => 'KHO01',
+            'THANH_PHAM'  => 'KHO02',
+            default => throw new InvalidArgumentException(
+                'Loại nhập kho không hợp lệ.'
+            ),
+        };
 
-        return $this->db->query($sql)->fetchAll();
+        $sql = "SELECT
+                    k.MaKho,
+                    k.TenKho,
+                    k.SucChua,
+                    COALESCE(t.TongTon, 0) AS TongTon,
+                    k.SucChua - COALESCE(t.TongTon, 0) AS SucChuaConLai
+                FROM kho k
+                LEFT JOIN (
+                    SELECT MaKho, SUM(SoLuongTon) AS TongTon
+                    FROM ton_kho
+                    GROUP BY MaKho
+                ) t ON t.MaKho = k.MaKho
+                WHERE k.MaKho = ?
+                AND k.TrangThai = 'ACTIVE'";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$warehouseId]);
+
+        return $stmt->fetchAll();
     }
 
     /**
@@ -140,15 +154,19 @@ class ImportModel
  * $quantities có dạng:
  * [
  *     MaChiTietNguon => SoLuongThucNhan
- * ]
- */
+ * ]/** Lưu phiếu nhập kho. */
 public function saveImport(
     string $sourceId,
     string $warehouseId,
     string $userId,
-    array $quantities
+    array $quantities,
+    array $locations
 ): string {
-    if ($sourceId === '' || $warehouseId === '' || empty($quantities)) {
+    if (
+        $sourceId === ''
+        || $warehouseId === ''
+        || empty($quantities)
+    ) {
         throw new InvalidArgumentException(
             'Vui lòng chọn chứng từ, kho và nhập số lượng.'
         );
@@ -157,7 +175,7 @@ public function saveImport(
     $this->db->beginTransaction();
 
     try {
-        // 1. Khóa chứng từ nguồn để tránh nhập vượt số lượng.
+        // 1. Khóa chứng từ nguồn.
         $stmt = $this->db->prepare("
             SELECT MaChungTu, LoaiNhap, TrangThai, KetQuaKiemDinh
             FROM chung_tu_nguon
@@ -165,10 +183,12 @@ public function saveImport(
             FOR UPDATE
         ");
         $stmt->execute([$sourceId]);
-        $source = $stmt->fetch();
+        $source = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$source) {
-            throw new RuntimeException('Chứng từ nguồn không tồn tại.');
+            throw new RuntimeException(
+                'Chứng từ nguồn không tồn tại.'
+            );
         }
 
         $type = $source['LoaiNhap'];
@@ -195,7 +215,7 @@ public function saveImport(
             FOR UPDATE
         ");
         $stmt->execute([$warehouseId]);
-        $warehouse = $stmt->fetch();
+        $warehouse = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$warehouse) {
             throw new RuntimeException(
@@ -203,7 +223,7 @@ public function saveImport(
             );
         }
 
-        // 3. Kiểm tra tài khoản người lập.
+        // 3. Kiểm tra tài khoản.
         $stmt = $this->db->prepare("
             SELECT MaTaiKhoan
             FROM tai_khoan
@@ -217,7 +237,7 @@ public function saveImport(
             );
         }
 
-        // 4. Đọc và khóa các dòng chi tiết nguồn.
+        // 4. Đọc và khóa chi tiết chứng từ nguồn.
         $stmt = $this->db->prepare("
             SELECT
                 ct.MaChiTiet,
@@ -233,9 +253,10 @@ public function saveImport(
             FOR UPDATE
         ");
         $stmt->execute([$sourceId]);
-        $sourceDetails = $stmt->fetchAll();
+        $sourceDetails = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $detailMap = [];
+
         foreach ($sourceDetails as $row) {
             $detailMap[(string)$row['MaChiTiet']] = $row;
         }
@@ -246,7 +267,7 @@ public function saveImport(
         foreach ($quantities as $detailId => $rawQuantity) {
             $detailId = (string)$detailId;
 
-            // Bỏ qua dòng không được chọn hoặc để trống.
+            // Bỏ qua dòng không nhập số lượng.
             if ($rawQuantity === '' || $rawQuantity === null) {
                 continue;
             }
@@ -265,13 +286,17 @@ public function saveImport(
                 );
             }
 
-            if (!is_numeric($rawQuantity) || (float)$rawQuantity <= 0) {
+            if (
+                !is_numeric($rawQuantity)
+                || (float)$rawQuantity <= 0
+            ) {
                 throw new RuntimeException(
                     'Số lượng thực nhận phải lớn hơn 0.'
                 );
             }
 
             $quantity = (float)$rawQuantity;
+
             $remaining = (float)$row['SoLuong']
                 - (float)$row['SoLuongDaNhap'];
 
@@ -282,10 +307,44 @@ public function saveImport(
                 );
             }
 
+            // 5. Kiểm tra vị trí được chọn.
+            $locationId = trim(
+                (string)($locations[$detailId] ?? '')
+            );
+
+            if ($locationId === '') {
+                throw new RuntimeException(
+                    'Vui lòng chọn vị trí lưu trữ cho hàng '
+                    . $row['MaHang'] . '.'
+                );
+            }
+
+            $stmt = $this->db->prepare("
+                SELECT MaViTri, MaKho
+                FROM vi_tri_kho
+                WHERE MaViTri = ?
+                  AND MaKho = ?
+                  AND TrangThai = 'ACTIVE'
+            ");
+            $stmt->execute([
+                $locationId,
+                $warehouseId
+            ]);
+
+            $location = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$location) {
+                throw new RuntimeException(
+                    'Vị trí lưu trữ không hợp lệ '
+                    . 'hoặc không thuộc kho tiếp nhận.'
+                );
+            }
+
             $items[] = [
                 'detailId' => $detailId,
                 'maHang' => $row['MaHang'],
-                'quantity' => $quantity
+                'quantity' => $quantity,
+                'locationId' => $locationId
             ];
 
             $totalQuantity += $quantity;
@@ -297,9 +356,7 @@ public function saveImport(
             );
         }
 
-        // 5. Kiểm tra sức chứa.
-        // Bản hiện tại giả định tất cả mặt hàng dùng cùng đơn vị
-        // sức chứa. Cần đổi sang thể tích/trọng lượng khi có quy tắc thật.
+        // 6. Kiểm tra sức chứa kho.
         $stmt = $this->db->prepare("
             SELECT COALESCE(SUM(SoLuongTon), 0)
             FROM ton_kho
@@ -308,14 +365,16 @@ public function saveImport(
         $stmt->execute([$warehouseId]);
         $currentStock = (float)$stmt->fetchColumn();
 
-        if ($currentStock + $totalQuantity
-            > (float)$warehouse['SucChua']) {
+        if (
+            $currentStock + $totalQuantity
+            > (float)$warehouse['SucChua']
+        ) {
             throw new RuntimeException(
                 'Kho không đủ sức chứa cho số lượng nhập này.'
             );
         }
 
-        // 6. Sinh mã phiếu nhập.
+        // 7. Tạo mã phiếu nhập.
         $importId = 'PN' . date('YmdHis')
             . strtoupper(bin2hex(random_bytes(3)));
 
@@ -333,26 +392,32 @@ public function saveImport(
             $userId
         ]);
 
-        // 7. Lưu chi tiết, tạo lô hàng và cập nhật tồn.
+        // 8. Lưu chi tiết, vị trí, lô hàng và tồn kho.
         foreach ($items as $item) {
+
+            // 8.1. Lưu chi tiết phiếu nhập và vị trí.
             $stmt = $this->db->prepare("
                 INSERT INTO chi_tiet_phieu_nhap
-                    (MaPhieuNhap, MaHang, MaChiTietNguon, SoLuong)
-                VALUES (?, ?, ?, ?)
+                    (MaPhieuNhap, MaHang, MaChiTietNguon,
+                     SoLuong, MaViTri)
+                VALUES (?, ?, ?, ?, ?)
             ");
             $stmt->execute([
                 $importId,
                 $item['maHang'],
                 $item['detailId'],
-                $item['quantity']
+                $item['quantity'],
+                $item['locationId']
             ]);
 
+            // 8.2. Tạo lô hàng.
             $lotId = 'LO' . date('YmdHis')
                 . strtoupper(bin2hex(random_bytes(3)));
 
             $stmt = $this->db->prepare("
                 INSERT INTO lo_hang
-                    (MaLo, MaHang, MaPhieuNhap, SoLuongNhap, TrangThai)
+                    (MaLo, MaHang, MaPhieuNhap,
+                     SoLuongNhap, TrangThai)
                 VALUES (?, ?, ?, ?, 'DA_NHAP_KHO')
             ");
             $stmt->execute([
@@ -362,8 +427,10 @@ public function saveImport(
                 $item['quantity']
             ]);
 
+            // 8.3. Cập nhật tồn kho tổng.
             $stmt = $this->db->prepare("
-                INSERT INTO ton_kho (MaKho, MaHang, SoLuongTon)
+                INSERT INTO ton_kho
+                    (MaKho, MaHang, SoLuongTon)
                 VALUES (?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     SoLuongTon = SoLuongTon + VALUES(SoLuongTon)
@@ -374,6 +441,22 @@ public function saveImport(
                 $item['quantity']
             ]);
 
+            // 8.4. Cập nhật tồn kho theo vị trí.
+            $stmt = $this->db->prepare("
+                INSERT INTO ton_kho_vi_tri
+                    (MaKho, MaViTri, MaHang, SoLuongTon)
+                VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    SoLuongTon = SoLuongTon + VALUES(SoLuongTon)
+            ");
+            $stmt->execute([
+                $warehouseId,
+                $item['locationId'],
+                $item['maHang'],
+                $item['quantity']
+            ]);
+
+            // 8.5. Cập nhật số lượng đã nhập của chứng từ.
             $stmt = $this->db->prepare("
                 UPDATE chi_tiet_chung_tu_nguon
                 SET SoLuongDaNhap = SoLuongDaNhap + ?
@@ -385,10 +468,11 @@ public function saveImport(
             ]);
         }
 
-        // 8. Ghi nhật ký thao tác.
+        // 9. Ghi nhật ký thao tác.
         $stmt = $this->db->prepare("
             INSERT INTO lich_su_thao_tac
-                (MaTaiKhoan, HanhDong, DoiTuong, MaDoiTuong, NoiDung)
+                (MaTaiKhoan, HanhDong, DoiTuong,
+                 MaDoiTuong, NoiDung)
             VALUES (?, ?, ?, ?, ?)
         ");
         $stmt->execute([
@@ -404,6 +488,7 @@ public function saveImport(
         return $importId;
 
     } catch (Throwable $e) {
+
         if ($this->db->inTransaction()) {
             $this->db->rollBack();
         }
@@ -411,66 +496,7 @@ public function saveImport(
         throw $e;
     }
 }
-
-
-public function getImportHistory(): array
-{
-    $sql = "
-        SELECT
-            pn.MaPhieuNhap,
-            pn.NgayNhap,
-            pn.LoaiNhap,
-            pn.MaChungTu,
-            pn.MaKho,
-            k.TenKho,
-            pn.MaNguoiLap,
-            pn.TrangThai,
-            COALESCE(ct.TongSoLuongNhap, 0) AS TongSoLuongNhap
-        FROM phieu_nhap_kho pn
-        LEFT JOIN kho k
-            ON k.MaKho = pn.MaKho
-        LEFT JOIN (
-            SELECT
-                MaPhieuNhap,
-                SUM(SoLuong) AS TongSoLuongNhap
-            FROM chi_tiet_phieu_nhap
-            GROUP BY MaPhieuNhap
-        ) ct
-            ON ct.MaPhieuNhap = pn.MaPhieuNhap
-        ORDER BY pn.NgayNhap DESC
-    ";
-
-    return $this->db
-        ->query($sql)
-        ->fetchAll(PDO::FETCH_ASSOC);
-}
-
-public function getImportById(string $importId): ?array
-{
-    $sql = "
-        SELECT
-            pn.MaPhieuNhap,
-            pn.NgayNhap,
-            pn.LoaiNhap,
-            pn.MaChungTu,
-            pn.MaKho,
-            k.TenKho,
-            pn.MaNguoiLap,
-            pn.TrangThai
-        FROM phieu_nhap_kho pn
-        LEFT JOIN kho k ON k.MaKho = pn.MaKho
-        WHERE pn.MaPhieuNhap = ?
-        LIMIT 1
-    ";
-
-    $stmt = $this->db->prepare($sql);
-    $stmt->execute([$importId]);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    return $row ?: null;
-}
-
-/** Lấy các dòng hàng hóa thuộc một phiếu nhập kho. */
+/** Lấy các dòng hàng hóa và vị trí lưu trữ thuộc một phiếu nhập kho. */
 public function getImportDetails(string $importId): array
 {
     $sql = "
@@ -479,9 +505,14 @@ public function getImportDetails(string $importId): array
             h.TenHang,
             h.DonViTinh,
             ctpn.SoLuong,
-            ctpn.MaChiTietNguon
+            ctpn.MaChiTietNguon,
+            ctpn.MaViTri,
+            vk.TenViTri,
+            vk.Ke,
+            vk.Tang
         FROM chi_tiet_phieu_nhap ctpn
         LEFT JOIN hang_hoa h ON h.MaHang = ctpn.MaHang
+        LEFT JOIN vi_tri_kho vk ON vk.MaViTri = ctpn.MaViTri
         WHERE ctpn.MaPhieuNhap = ?
         ORDER BY ctpn.MaHang
     ";
@@ -552,5 +583,55 @@ public function getFilteredImportHistory(array $filters = []): array
 
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+/**
+ * Lấy danh sách vị trí kho đang hoạt động.
+ */
+    public function getActiveLocations(): array
+    {
+        $sql = "
+            SELECT
+                MaViTri,
+                MaKho,
+                TenViTri,
+                Ke,
+                Tang
+            FROM vi_tri_kho
+            WHERE TrangThai = 'ACTIVE'
+            ORDER BY MaKho, TenViTri, Ke, Tang
+        ";
 
-}
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+    /**
+ * Lấy thông tin phiếu nhập kho theo mã.
+ */
+    public function getImportById(string $importId): ?array
+    {
+        $sql = "
+            SELECT
+                pn.MaPhieuNhap,
+                pn.NgayNhap,
+                pn.LoaiNhap,
+                pn.MaChungTu,
+                pn.MaKho,
+                k.TenKho,
+                pn.MaNguoiLap,
+                pn.TrangThai
+            FROM phieu_nhap_kho pn
+            LEFT JOIN kho k
+                ON k.MaKho = pn.MaKho
+            WHERE pn.MaPhieuNhap = ?
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$importId]);
+
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+    }

@@ -3,12 +3,43 @@
 class ImportController extends BaseController
 {
     /** Danh sách các phiếu nhập kho đã tạo. */
-   
     public function index(): void
     {
-        Auth::allow('NHAPKHO_QUANLY');
+        $u = Auth::user();
 
-        // Doc va kiem tra cac bo loc tu URL.
+        $role = strtoupper(trim((string)($u['TenVaiTro'] ?? '')));
+        $roleCode = strtoupper(trim((string)($u['MaVaiTro'] ?? '')));
+
+        $permissions = $u['permissions'] ?? [];
+
+        $isAdmin = ($role === 'ADMIN' || $roleCode === 'ADMIN');
+
+        $warehouseRoles = [
+            'NVKHO',
+            'NVKHO_NL',
+            'NVKHO_TP',
+            'NHAN VIEN KHO',
+            'NHÂN VIÊN KHO',
+            'NHAN VIEN KHO NGUYEN LIEU',
+            'NHÂN VIÊN KHO NGUYÊN LIỆU',
+            'NHAN VIEN KHO THANH PHAM',
+            'NHÂN VIÊN KHO THÀNH PHẨM'
+        ];
+
+        $canView = $isAdmin
+            || in_array($role, $warehouseRoles, true)
+            || in_array($roleCode, $warehouseRoles, true)
+            || in_array('NHAP_NGUYENLIEU', $permissions, true)
+            || in_array('NHAP_THANHPHAM', $permissions, true);
+
+        if (!$canView) {
+            http_response_code(403);
+            exit('403 - Tài khoản không có quyền xem danh sách nhập kho.');
+        }
+
+        
+
+        // Đọc và kiểm tra các bộ lọc từ URL.
         $q = trim($_GET['q'] ?? '');
         $type = $_GET['type'] ?? '';
         $status = $_GET['status'] ?? '';
@@ -23,17 +54,18 @@ class ImportController extends BaseController
             $status = '';
         }
 
-        // Chi chap nhan ngay theo dinh dang YYYY-MM-DD.
+        // Chỉ chấp nhận ngày theo định dạng YYYY-MM-DD.
         foreach (['dateFrom', 'dateTo'] as $dateField) {
             if ($$dateField !== '') {
                 $date = DateTime::createFromFormat('!Y-m-d', $$dateField);
+
                 if (!$date || $date->format('Y-m-d') !== $$dateField) {
                     $$dateField = '';
                 }
             }
         }
 
-        // Neu nguoi dung chon khoang ngay nguoc, bo loc ngay de tranh ket qua kho hieu.
+        // Nếu khoảng ngày bị ngược, bỏ lọc ngày.
         if ($dateFrom !== '' && $dateTo !== '' && $dateFrom > $dateTo) {
             $dateFrom = '';
             $dateTo = '';
@@ -53,7 +85,13 @@ class ImportController extends BaseController
             $title = 'Danh sách phiếu nhập kho';
 
             $this->render('imports/list', compact(
-                'title', 'imports', 'q', 'type', 'status', 'dateFrom', 'dateTo'
+                'title',
+                'imports',
+                'q',
+                'type',
+                'status',
+                'dateFrom',
+                'dateTo'
             ));
         } catch (Throwable $e) {
             error_log($e->getMessage());
@@ -62,22 +100,64 @@ class ImportController extends BaseController
         }
     }
 
-
     /** Form lập phiếu nhập kho. */
     public function create(): void
     {
-        Auth::allow('NHAPKHO_QUANLY');
+        Auth::loginRequired();
 
-        $model = new ImportModel();
-        $type = $_GET['type'] ?? 'NGUYEN_LIEU';
+        $user = Auth::user();
+        $permissions = $user['permissions'] ?? [];
+        $isAdmin = ($user['TenVaiTro'] ?? '') === 'Admin';
 
-        if (!in_array($type, ['NGUYEN_LIEU', 'THANH_PHAM'], true)) {
-            $type = 'NGUYEN_LIEU';
+        $canImportRaw = $isAdmin || in_array(
+            'NHAP_NGUYENLIEU',
+            $permissions,
+            true
+        );
+
+        $canImportFinished = $isAdmin || in_array(
+            'NHAP_THANHPHAM',
+            $permissions,
+            true
+        );
+
+        /*
+         * Nếu URL không truyền type:
+         * - Chỉ có quyền nguyên liệu: mặc định NGUYEN_LIEU.
+         * - Chỉ có quyền thành phẩm: mặc định THANH_PHAM.
+         * - Admin hoặc có cả hai quyền: mặc định NGUYEN_LIEU.
+         */
+        if (!isset($_GET['type']) || trim($_GET['type']) === '') {
+            if ($canImportFinished && !$canImportRaw) {
+                $type = 'THANH_PHAM';
+            } else {
+                $type = 'NGUYEN_LIEU';
+            }
+        } else {
+            $type = $_GET['type'];
         }
 
+        // Không chấp nhận loại nhập kho không hợp lệ.
+        if (!in_array($type, ['NGUYEN_LIEU', 'THANH_PHAM'], true)) {
+            http_response_code(400);
+            exit('Loại nhập kho không hợp lệ.');
+        }
+
+        // Xác định quyền tương ứng với loại nhập kho.
+        $permission = ($type === 'NGUYEN_LIEU')
+            ? 'NHAP_NGUYENLIEU'
+            : 'NHAP_THANHPHAM';
+
+        // Kiểm tra quyền truy cập.
+        Auth::allow($permission);
+
+        $model = new ImportModel();
+
         try {
-            $warehouses = $model->getActiveWarehouses();
+            $warehouses = $model->getActiveWarehouses($type);
             $sources = $model->getEligibleSources($type);
+            $locations = $model->getActiveLocations();
+
             $sourceId = trim($_GET['source'] ?? '');
             $details = [];
 
@@ -91,22 +171,110 @@ class ImportController extends BaseController
             }
 
             $title = 'Lập phiếu nhập kho';
+
             $this->render('imports/index', compact(
-                'title', 'type', 'warehouses', 'sources', 'sourceId', 'details'
+                'title',
+                'type',
+                'warehouses',
+                'sources',
+                'sourceId',
+                'details',
+                'locations'
             ));
         } catch (Throwable $e) {
             error_log($e->getMessage());
             http_response_code(500);
-            exit('Không thể tải dữ liệu lập phiếu nhập kho.');
+
+            exit(
+                'Lỗi: ' . htmlspecialchars($e->getMessage()) .
+                '<br>File: ' . htmlspecialchars($e->getFile()) .
+                '<br>Line: ' . $e->getLine()
+            );
+        }
+    }
+
+    /** Lưu phiếu nhập kho. */
+    public function save(): void
+    {
+        Auth::loginRequired();
+
+        // Chỉ chấp nhận phương thức POST.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            exit('Phương thức không được hỗ trợ.');
+        }
+
+        // Xác định loại nhập kho từ dữ liệu POST.
+        $type = $_POST['type'] ?? 'NGUYEN_LIEU';
+
+        // Không chấp nhận loại nhập kho không hợp lệ.
+        if (!in_array($type, ['NGUYEN_LIEU', 'THANH_PHAM'], true)) {
+            http_response_code(400);
+            exit('Loại nhập kho không hợp lệ.');
+        }
+
+        // Xác định quyền tương ứng với loại nhập kho.
+        $permission = ($type === 'NGUYEN_LIEU')
+            ? 'NHAP_NGUYENLIEU'
+            : 'NHAP_THANHPHAM';
+
+        // Kiểm tra quyền trước khi xử lý dữ liệu.
+        Auth::allow($permission);
+
+        $sourceId = trim($_POST['source'] ?? '');
+        $warehouseId = trim($_POST['warehouse'] ?? '');
+        $quantities = $_POST['quantities'] ?? [];
+        $locations = $_POST['locations'] ?? [];
+
+        if (!is_array($locations)) {
+            http_response_code(400);
+            exit('Dữ liệu vị trí lưu trữ không hợp lệ.');
+        }
+
+        $user = Auth::user();
+        $userId = $user['MaTaiKhoan'] ?? '';
+
+        if ($userId === '') {
+            http_response_code(401);
+            exit('Không xác định được tài khoản đăng nhập.');
+        }
+
+        try {
+            $model = new ImportModel();
+
+            $importId = $model->saveImport(
+                $sourceId,
+                $warehouseId,
+                $userId,
+                $quantities,
+                $locations
+            );
+
+            header(
+                'Location: ' . BASE_URL
+                . '/imports?success=' . urlencode($importId)
+            );
+            exit;
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+
+            header(
+                'Location: ' . BASE_URL
+                . '/imports/create?type=' . urlencode($type)
+                . '&source=' . urlencode($sourceId)
+                . '&error=' . urlencode($e->getMessage())
+            );
+            exit;
         }
     }
 
     /** Xem chi tiết một phiếu nhập kho. */
     public function detail(): void
     {
-        Auth::allow('NHAPKHO_QUANLY');
+        Auth::loginRequired();
 
         $importId = trim($_GET['id'] ?? '');
+
         if ($importId === '') {
             http_response_code(400);
             exit('Thiếu mã phiếu nhập kho.');
@@ -132,58 +300,12 @@ class ImportController extends BaseController
         } catch (Throwable $e) {
             error_log($e->getMessage());
             http_response_code(500);
-            exit('Không thể tải chi tiết phiếu nhập kho.');
-        }
-    }
 
-    /** Lưu phiếu nhập kho. */
-    public function save(): void
-    {
-        Auth::allow('NHAPKHO_QUANLY');
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('Phương thức không được hỗ trợ.');
-        }
-
-        $sourceId = trim($_POST['source'] ?? '');
-        $warehouseId = trim($_POST['warehouse'] ?? '');
-        $quantities = $_POST['quantities'] ?? [];
-        $type = $_POST['type'] ?? 'NGUYEN_LIEU';
-
-        if (!is_array($quantities)) {
-            http_response_code(400);
-            exit('Dữ liệu số lượng không hợp lệ.');
-        }
-
-        if (!in_array($type, ['NGUYEN_LIEU', 'THANH_PHAM'], true)) {
-            $type = 'NGUYEN_LIEU';
-        }
-
-        $user = Auth::user();
-        $userId = $user['MaTaiKhoan'] ?? '';
-
-        if ($userId === '') {
-            http_response_code(401);
-            exit('Không xác định được tài khoản đăng nhập.');
-        }
-
-        try {
-            $model = new ImportModel();
-            $importId = $model->saveImport(
-                $sourceId, $warehouseId, $userId, $quantities
+            exit(
+                'Lỗi: ' . htmlspecialchars($e->getMessage()) .
+                '<br>File: ' . htmlspecialchars($e->getFile()) .
+                '<br>Line: ' . $e->getLine()
             );
-
-            header('Location: ' . BASE_URL . '/imports?success=' . urlencode($importId));
-            exit;
-        } catch (Throwable $e) {
-            error_log($e->getMessage());
-            header(
-                'Location: ' . BASE_URL . '/imports/create?type=' . urlencode($type)
-                . '&source=' . urlencode($sourceId)
-                . '&error=' . urlencode($e->getMessage())
-            );
-            exit;
         }
     }
 }

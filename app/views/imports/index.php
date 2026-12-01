@@ -41,9 +41,29 @@
     </div>
 <?php endif; ?>
 
+    <?php
+$user = Auth::user() ?? [];
+
+$isAdmin = ($user['TenVaiTro'] ?? '') === 'Admin';
+
+$permissions = $user['permissions'] ?? [];
+
+$canImportRaw = $isAdmin || in_array(
+    'NHAP_NGUYENLIEU',
+    $permissions,
+    true
+);
+
+$canImportFinished = $isAdmin || in_array(
+    'NHAP_THANHPHAM',
+    $permissions,
+    true
+);
+?>
+
     <!-- 1. Chọn loại nhập -->
     <form method="get" action="<?= BASE_URL ?>/imports/create">
-            <div class="field">
+        <div class="field">
             <label for="type">Loại nhập kho</label>
 
             <select
@@ -55,19 +75,23 @@
                 <option
                     value="NGUYEN_LIEU"
                     <?= $type === 'NGUYEN_LIEU' ? 'selected' : '' ?>
+                    <?= !$canImportRaw ? 'disabled' : '' ?>
                 >
                     Nhập nguyên liệu
+                    <?= !$canImportRaw ? '(Không có quyền)' : '' ?>
                 </option>
 
                 <option
                     value="THANH_PHAM"
                     <?= $type === 'THANH_PHAM' ? 'selected' : '' ?>
+                    <?= !$canImportFinished ? 'disabled' : '' ?>
                 >
                     Nhập thành phẩm
+                    <?= !$canImportFinished ? '(Không có quyền)' : '' ?>
                 </option>
             </select>
         </div>
-    </form>
+</form>
 
     <!-- 2. Chọn chứng từ nguồn -->
     <form method="get" action="<?= BASE_URL ?>/imports/create">
@@ -159,6 +183,7 @@
                     id="warehouse"
                     name="warehouse"
                     required
+                    onchange="filterLocations()"
                 >
                     <?php foreach ($warehouses as $warehouse): ?>
                         <option
@@ -190,97 +215,124 @@
                             <th>Số lượng chứng từ</th>
                             <th>Đã nhập</th>
                             <th>Còn được nhập</th>
+                            <th>Vị trí lưu trữ</th>
                             <th>Số lượng thực nhận</th>
                         </tr>
                     </thead>
 
                     <tbody>
-                        <?php if (empty($details)): ?>
+    <?php if (empty($details)): ?>
 
-                            <tr>
-                                <td
-                                    colspan="7"
-                                    style="text-align:center"
-                                >
-                                    Chọn chứng từ rồi nhấn
-                                    “Xem hàng hóa”.
-                                </td>
-                            </tr>
+        <tr>
+            <td colspan="8" style="text-align:center">
+                Chọn chứng từ rồi nhấn “Xem hàng hóa”.
+            </td>
+        </tr>
 
-                        <?php else: ?>
+    <?php else: ?>
 
-                            <?php foreach ($details as $item): ?>
-                                <?php
-                                    $maHang = (string)$item['MaHang'];
-                                    $maChiTiet = (string)$item['MaChiTiet'];
-                                    $soLuongConLai = (float)$item['SoLuongConLai'];
-                                ?>
+        <?php foreach ($details as $item): ?>
+            <?php
+                $maHang = (string)$item['MaHang'];
+                $maChiTiet = (string)$item['MaChiTiet'];
+                $soLuongConLai = (float)$item['SoLuongConLai'];
 
-                                <tr>
-                                    <td>
-                                        <?= htmlspecialchars(
-                                            $maHang,
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
-                                    </td>
+                $expectedWarehouse = ($type === 'NGUYEN_LIEU')
+                    ? 'KHO01'
+                    : 'KHO02';
+            ?>
 
-                                    <td>
-                                        <?= htmlspecialchars(
-                                            $item['TenHang'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
-                                    </td>
+            <tr>
+                <!-- Mã hàng -->
+                <td>
+                    <?= htmlspecialchars($maHang, ENT_QUOTES, 'UTF-8') ?>
+                </td>
 
-                                    <td>
-                                        <?= htmlspecialchars(
-                                            $item['DonViTinh'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
-                                    </td>
+                <!-- Tên hàng -->
+                <td>
+                    <?= htmlspecialchars(
+                        $item['TenHang'],
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
+                </td>
 
-                                    <td>
-                                        <?= number_format(
-                                            (float)$item['SoLuong'],
-                                            2
-                                        ) ?>
-                                    </td>
+                <!-- Đơn vị -->
+                <td>
+                    <?= htmlspecialchars(
+                        $item['DonViTinh'],
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
+                </td>
 
-                                    <td>
-                                        <?= number_format(
-                                            (float)$item['SoLuongDaNhap'],
-                                            2
-                                        ) ?>
-                                    </td>
+                <!-- Số lượng chứng từ -->
+                <td>
+                    <?= number_format((float)$item['SoLuong'], 2) ?>
+                </td>
 
-                                    <td>
-                                        <?= number_format(
-                                            $soLuongConLai,
-                                            2
-                                        ) ?>
-                                    </td>
+                <!-- Đã nhập -->
+                <td>
+                    <?= number_format(
+                        (float)$item['SoLuongDaNhap'],
+                        2
+                    ) ?>
+                </td>
 
-                                    <td>
-                                        <input
-                                            type="number"
-                                            name="quantities[<?= htmlspecialchars($maChiTiet, ENT_QUOTES, 'UTF-8') ?>]"
-                                            class="form-control quantity-input"
-                                            min="0.01"
-                                            max="<?= $soLuongConLai ?>"
-                                            step="0.01"
-                                            value=""
-                                            data-max="<?= $soLuongConLai ?>"
-                                            required
-                                        >
-                                        <div class="quantity-error text-danger small mt-1" hidden></div>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
+                <!-- Còn được nhập -->
+                <td>
+                    <?= number_format($soLuongConLai, 2) ?>
+                </td>
 
-                        <?php endif; ?>
-                    </tbody>
+                <!-- Vị trí lưu trữ -->
+                <td>
+                    <select
+                        class="form-control location-select"
+                        name="locations[<?= htmlspecialchars($maChiTiet, ENT_QUOTES, 'UTF-8') ?>]"
+                        required
+                    >
+                        <option value="">-- Chọn vị trí --</option>
+                        <?php foreach ($locations as $location): ?>
+                            <option
+                                value="<?= htmlspecialchars($location['MaViTri'], ENT_QUOTES, 'UTF-8') ?>"
+                                data-warehouse="<?= htmlspecialchars($location['MaKho'], ENT_QUOTES, 'UTF-8') ?>"
+                            >
+                                <?= htmlspecialchars($location['TenViTri'], ENT_QUOTES, 'UTF-8') ?>
+                                (<?= htmlspecialchars($location['Ke'], ENT_QUOTES, 'UTF-8') ?> - <?= htmlspecialchars($location['Tang'], ENT_QUOTES, 'UTF-8') ?>)
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </td>
+
+                <!-- Số lượng thực nhận -->
+                <td>
+                    <input
+                        type="number"
+                        name="quantities[<?= htmlspecialchars(
+                            $maChiTiet,
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>]"
+                        class="form-control quantity-input"
+                        min="0.01"
+                        max="<?= $soLuongConLai ?>"
+                        step="0.01"
+                        value=""
+                        data-max="<?= $soLuongConLai ?>"
+                        required
+                    >
+
+                    <div
+                        class="quantity-error text-danger small mt-1"
+                        hidden
+                    ></div>
+                </td>
+            </tr>
+
+        <?php endforeach; ?>
+
+    <?php endif; ?>
+</tbody>
                 </table>
             </div>
 
@@ -406,6 +458,37 @@
 }
 
 </style>
+
+<script>
+function filterLocations() {
+    const warehouseId = document.getElementById('warehouse')?.value;
+
+    document.querySelectorAll('.location-select').forEach(function(select) {
+        const previousValue = select.value;
+        let selectedStillValid = false;
+
+        Array.from(select.options).forEach(function(option, index) {
+            if (index === 0) {
+                option.hidden = false;
+                option.disabled = false;
+                return;
+            }
+
+            const isMatch = option.dataset.warehouse === warehouseId;
+            option.hidden = !isMatch;
+            option.disabled = !isMatch;
+
+            if (isMatch && option.value === previousValue) {
+                selectedStillValid = true;
+            }
+        });
+
+        if (!selectedStillValid) select.value = '';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', filterLocations);
+</script>
 
 <script>
 document.querySelectorAll('.quantity-input').forEach(function (input) {

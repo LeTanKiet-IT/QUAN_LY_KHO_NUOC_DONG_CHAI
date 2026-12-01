@@ -24,8 +24,13 @@ class ExportController extends BaseController
             $this->render('exports/index', compact('title', 'requests', 'selected', 'lots', 'stock', 'history'));
         } catch (Throwable $e) {
             error_log('FR17 index: ' . $e->getMessage());
+
             http_response_code(500);
-            exit('Không thể mở Lập phiếu xuất kho. Kiểm tra bản sao lưu và migration FR17.');
+
+            exit(
+                'Lỗi FR17: ' .
+                htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8')
+            );
         }
     }
 

@@ -1,3 +1,4 @@
+
 <?php
 
 $u = \Auth::user();
@@ -6,6 +7,15 @@ $f = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '';
+
+$role = strtoupper(trim($u['TenVaiTro'] ?? ''));
+$isAdmin = ($role === 'ADMIN');
+
+$permissions = $u['permissions'] ?? [];
+
+$hasPermission = function (string $permission) use ($isAdmin, $permissions): bool {
+    return $isAdmin || in_array($permission, $permissions, true);
+};
 
 ?>
 
@@ -16,14 +26,9 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '';
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>
-        <?= htmlspecialchars($title ?? APP_NAME) ?>
-    </title>
+    <title><?= htmlspecialchars($title ?? APP_NAME) ?></title>
 
-    <link
-        rel="stylesheet"
-        href="<?= BASE_URL ?>/assets/app.css"
-    >
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/app.css">
 </head>
 
 <body>
@@ -44,9 +49,7 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '';
         </span>
 
         <div class="uname">
-            <b>
-                <?= htmlspecialchars($u['HoTen'] ?? '') ?>
-            </b>
+            <b><?= htmlspecialchars($u['HoTen'] ?? '') ?></b>
 
             <small>
                 <?= htmlspecialchars($u['TenVaiTro'] ?? '') ?>
@@ -68,76 +71,78 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '';
         <!-- Trang chủ -->
         <a
             class="nav-link <?= str_ends_with($path, '/') ? 'active' : '' ?>"
-            href="<?= BASE_URL ?>/"
-        >
+            href="<?= BASE_URL ?>/">
+
             <span class="ico">⌂</span>
             <span class="nav-text">Trang chủ</span>
+
         </a>
 
-        <!-- Quản lý tài khoản -->
-        <?php
-        if (
-            ($u['TenVaiTro'] ?? '') === 'Admin'
-            || in_array(
-                'TAIKHOAN_XEM',
-                $u['permissions'] ?? [],
-                true
-            )
-        ):
-        ?>
+        <!-- Quản lý tài khoản: Admin -->
+        <a
+            class="nav-link <?= str_contains($path, 'accounts') ? 'active' : '' ?>"
+            href="<?= BASE_URL ?>/accounts"
+            <?= !$hasPermission('TAIKHOAN_XEM') ? 'data-denied="true"' : '' ?>>
 
-            <a
-                class="nav-link <?= str_contains($path, 'accounts') ? 'active' : '' ?>"
-                href="<?= BASE_URL ?>/accounts"
-            >
-                <span class="ico">♙</span>
-                <span class="nav-text">Quản lý tài khoản</span>
-            </a>
+            <span class="ico">♙</span>
+            <span class="nav-text">Quản lý tài khoản</span>
 
-        <?php endif; ?>
+        </a>
 
         <!-- Quản lý hàng lỗi / trả về -->
         <a
             class="nav-link <?= str_contains($path, 'defects') ? 'active' : '' ?>"
-            href="<?= BASE_URL ?>/defects"
-        >
+            href="<?= BASE_URL ?>/defects">
+
             <span class="ico">▤</span>
             <span class="nav-text">Hàng lỗi / Trả về</span>
+
         </a>
-        <!--Nhập kho-->
+
+        <!-- Nhập kho: tất cả vai trò đều được vào giao diện danh sách -->
         <a
             class="nav-link <?= str_contains($path, 'imports') ? 'active' : '' ?>"
-            href="<?= BASE_URL ?>/imports"
-        >
+            href="<?= BASE_URL ?>/imports">
+
             <span class="ico">▤</span>
             <span class="nav-text">Nhập kho</span>
+
+        </a>
+        
+        <!-- Lập phiếu xuất kho -->
+        <a
+            class="nav-link <?= str_contains($path, 'exports') ? 'active' : '' ?>"
+            href="<?= BASE_URL ?>/exports"
+            <?= !$hasPermission('XUATKHO_QUANLY') ? 'data-denied="true"' : '' ?>>
+
+            <span class="ico">▤</span>
+            <span class="nav-text">Lập phiếu xuất kho</span>
+
         </a>
 
-    
+        <!-- Kế hoạch nguyên liệu -->
+        <a
+            class="nav-link <?= str_contains($path, 'plans') ? 'active' : '' ?>"
+            href="<?= BASE_URL ?>/plans"
+            <?= !$hasPermission('KEHOACH_XEM') ? 'data-denied="true"' : '' ?>>
 
-<!-- Kế hoạch nguyên liệu -->
-<?php if (($u['TenVaiTro'] ?? '') === 'Admin' || in_array('KEHOACH_XEM', $u['permissions'] ?? [], true)): ?>
-    <a class="nav-link <?= str_contains($path, 'plans') ? 'active' : '' ?>" href="<?= BASE_URL ?>/plans">
-        <span class="ico">▤</span>
-        <span class="nav-text">Kế hoạch nguyên liệu</span>
-    </a>
-<?php endif; ?>
-<!-- Lập phiếu xuất kho - Mỹ Oanh (FR17) -->
-<?php if (($u['TenVaiTro'] ?? '') === 'Admin' || in_array('XUATKHO_QUANLY', $u['permissions'] ?? [], true)): ?>
-    <a class="nav-link <?= str_contains($path, 'exports') ? 'active' : '' ?>"
-       href="<?= BASE_URL ?>/exports">
-        <span class="ico">▤</span>
-        <span class="nav-text">Lập phiếu xuất kho</span>
-    </a>
-<?php endif; ?>
-<?php if (($u['TenVaiTro'] ?? '') === 'Admin' || in_array('KIEMKE_LAP', $u['permissions'] ?? [], true)): ?>
-    <a class="nav-link <?= str_contains($path, 'inventory-counts') ? 'active' : '' ?>"
-       href="<?= BASE_URL ?>/inventory-counts">
-        <span class="ico">▤</span>
-        <span class="nav-text">Lập biên bản kiểm kê</span>
-    </a>
-<?php endif; ?>
+            <span class="ico">▤</span>
+            <span class="nav-text">Kế hoạch nguyên liệu</span>
 
+        </a>
+
+        
+
+        <!-- Lập biên bản kiểm kê -->
+        <a
+            class="nav-link <?= str_contains($path, 'inventory-counts') ? 'active' : '' ?>"
+            href="<?= BASE_URL ?>/inventory-counts"
+            <?= !$hasPermission('KIEMKE_LAP') ? 'data-denied="true"' : '' ?>>
+
+            <span class="ico">▤</span>
+            <span class="nav-text">Lập biên bản kiểm kê</span>
+
+        </a>
 
         <!-- Đăng xuất -->
         <div class="sidebar-bottom">
@@ -145,12 +150,15 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '';
             <form
                 method="post"
                 action="<?= BASE_URL ?>/logout"
-                onsubmit="return confirm('Bạn có chắc chắn muốn đăng xuất?')"
-            >
+                onsubmit="return confirm('Bạn có chắc chắn muốn đăng xuất?')">
+
                 <button class="nav-link" type="submit">
+
                     <span class="ico">⇥</span>
                     <span class="nav-text">Đăng xuất</span>
+
                 </button>
+
             </form>
 
         </div>
@@ -167,3 +175,24 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '';
             </div>
 
         <?php endif; ?>
+
+</body>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    document.querySelectorAll('[data-denied="true"]').forEach(function (link) {
+
+        link.addEventListener('click', function (event) {
+
+            event.preventDefault();
+
+            alert('Bạn không có quyền truy cập chức năng này.');
+
+        });
+
+    });
+
+});
+</script>
+</html>
