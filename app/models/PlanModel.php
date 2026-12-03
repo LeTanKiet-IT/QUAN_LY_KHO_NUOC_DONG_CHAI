@@ -43,7 +43,7 @@ class PlanModel
     /** Dòng chi tiết kèm tồn kho (tổng các kho) và số lượng cần mua thêm dự kiến. */
     public function items(string $id): array
     {
-        $s = $this->db->prepare("SELECT d.MaHang, h.TenHang, h.DonViTinh, d.SoLuongCan, d.GhiChu,
+        $s = $this->db->prepare("SELECT d.MaHang, h.TenHang, h.DonViTinh, d.SoLuongCan, d.SoLuongNhuCau, d.GhiChu,
                 COALESCE((SELECT SUM(tk.SoLuongTon) FROM ton_kho tk WHERE tk.MaHang=d.MaHang),0) AS TonKho
             FROM chi_tiet_ke_hoach d JOIN hang_hoa h ON h.MaHang=d.MaHang WHERE d.MaKeHoach=? ORDER BY d.MaChiTiet");
         $s->execute([$id]);
@@ -52,7 +52,7 @@ class PlanModel
         return $rows;
     }
 
-    /** Danh sách nguyên liệu đang hoạt động để chọn trong form. */
+    /** Danh sách nguyên liệu đang hoạt động (dùng cho dòng thêm tay). */
     public function materials(): array
     {
         return $this->db->query("SELECT h.MaHang, h.TenHang, h.DonViTinh,
@@ -65,6 +65,53 @@ class PlanModel
         return array_column($this->materials(), 'MaHang');
     }
 
+    // ---------- Căn cứ: kế hoạch sản xuất + định mức ----------
+
+    /** Các kế hoạch sản xuất đã duyệt, dùng làm căn cứ lập kế hoạch nguyên liệu. */
+    public function productionPlans(): array
+    {
+        return $this->db->query("SELECT MaKHSX, TenKeHoach, NgayBatDau FROM ke_hoach_san_xuat WHERE TrangThai='DA_DUYET' ORDER BY NgayBatDau")->fetchAll();
+    }
+
+    public function productionPlan(string $id): ?array
+    {
+        $s = $this->db->prepare('SELECT MaKHSX, TenKeHoach, NgayBatDau, TrangThai FROM ke_hoach_san_xuat WHERE MaKHSX=?');
+        $s->execute([$id]);
+        return $s->fetch() ?: null;
+    }
+
+    /** Thành phẩm cần sản xuất trong kế hoạch sản xuất. */
+    public function productionLines(string $id): array
+    {
+        $s = $this->db->prepare("SELECT c.MaThanhPham AS MaHang, h.TenHang, h.DonViTinh, c.SoLuong,
+                (SELECT COUNT(*) FROM dinh_muc_nguyen_lieu dm WHERE dm.MaThanhPham=c.MaThanhPham) AS SoDinhMuc
+            FROM chi_tiet_ke_hoach_san_xuat c JOIN hang_hoa h ON h.MaHang=c.MaThanhPham WHERE c.MaKHSX=? ORDER BY c.MaChiTiet");
+        $s->execute([$id]);
+        return $s->fetchAll();
+    }
+
+    /**
+     * Nhu cầu nguyên liệu = SUM(số lượng thành phẩm x định mức), gộp theo nguyên liệu.
+     * Trả về mảng MaHang => dòng (kèm TonKho, NhuCau).
+     */
+    public function requirements(string $id): array
+    {
+        $s = $this->db->prepare("SELECT dm.MaNguyenLieu AS MaHang, h.TenHang, h.DonViTinh,
+                SUM(c.SoLuong * dm.SoLuong) AS NhuCau,
+                COALESCE((SELECT SUM(tk.SoLuongTon) FROM ton_kho tk WHERE tk.MaHang=dm.MaNguyenLieu),0) AS TonKho
+            FROM chi_tiet_ke_hoach_san_xuat c
+            JOIN dinh_muc_nguyen_lieu dm ON dm.MaThanhPham=c.MaThanhPham
+            JOIN hang_hoa h ON h.MaHang=dm.MaNguyenLieu
+            WHERE c.MaKHSX=? GROUP BY dm.MaNguyenLieu, h.TenHang, h.DonViTinh ORDER BY h.TenHang");
+        $s->execute([$id]);
+        $out = [];
+        foreach ($s->fetchAll() as $r) {
+            $r['NhuCau'] = ceil((float)$r['NhuCau'] * 100) / 100;
+            $out[$r['MaHang']] = $r;
+        }
+        return $out;
+    }
+
     /** Tạo mới (id = null) hoặc cập nhật. Lưu xong chuyển sang "Chờ phê duyệt". */
     public function save(array $d, array $items, ?string $id, string $userId): string
     {
@@ -72,15 +119,15 @@ class PlanModel
         try {
             if ($id === null) {
                 $id = 'KH' . date('ymd') . strtoupper(bin2hex(random_bytes(3)));
-                $s = $this->db->prepare("INSERT INTO ke_hoach_nguyen_lieu(MaKeHoach,MaNguoiLap,ThoiGianSuDung,TrangThai,GhiChu) VALUES(?,?,?,'CHO_PHE_DUYET',?)");
-                $s->execute([$id, $userId, $d['date'], $d['note'] ?: null]);
+                $s = $this->db->prepare("INSERT INTO ke_hoach_nguyen_lieu(MaKeHoach,MaNguoiLap,MaKHSX,ThoiGianSuDung,TrangThai,GhiChu) VALUES(?,?,?,?,'CHO_PHE_DUYET',?)");
+                $s->execute([$id, $userId, $d['khsx'], $d['date'], $d['note'] ?: null]);
             } else {
-                $s = $this->db->prepare("UPDATE ke_hoach_nguyen_lieu SET ThoiGianSuDung=?, GhiChu=?, TrangThai='CHO_PHE_DUYET' WHERE MaKeHoach=?");
-                $s->execute([$d['date'], $d['note'] ?: null, $id]);
+                $s = $this->db->prepare("UPDATE ke_hoach_nguyen_lieu SET MaKHSX=?, ThoiGianSuDung=?, GhiChu=?, TrangThai='CHO_PHE_DUYET' WHERE MaKeHoach=?");
+                $s->execute([$d['khsx'], $d['date'], $d['note'] ?: null, $id]);
                 $this->db->prepare('DELETE FROM chi_tiet_ke_hoach WHERE MaKeHoach=?')->execute([$id]);
             }
-            $ins = $this->db->prepare('INSERT INTO chi_tiet_ke_hoach(MaKeHoach,MaHang,SoLuongCan,GhiChu) VALUES(?,?,?,?)');
-            foreach ($items as $it) { $ins->execute([$id, $it['code'], $it['qty'], $it['note'] ?: null]); }
+            $ins = $this->db->prepare('INSERT INTO chi_tiet_ke_hoach(MaKeHoach,MaHang,SoLuongCan,SoLuongNhuCau,GhiChu) VALUES(?,?,?,?,?)');
+            foreach ($items as $it) { $ins->execute([$id, $it['code'], $it['qty'], $it['need'], $it['note'] ?: null]); }
             $this->db->commit();
             return $id;
         } catch (Throwable $e) {

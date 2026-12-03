@@ -36,8 +36,36 @@ class PlanController extends BaseController
         $plan = $model->find(trim($_GET['id'] ?? ''));
         if (!$plan) { $this->msg('error', 'Kế hoạch không tồn tại.'); $this->go('/plans'); }
         $lines = $model->items($plan['MaKeHoach']);
+        $source = null; $sourceLines = [];
+        if (!empty($plan['MaKHSX'])) {
+            $source = $model->productionPlan($plan['MaKHSX']);
+            $sourceLines = $source ? $model->productionLines($plan['MaKHSX']) : [];
+        }
         $title = 'Chi tiết kế hoạch ' . $plan['MaKeHoach'];
-        $this->render('plans/detail', compact('title', 'plan', 'lines'));
+        $this->render('plans/detail', compact('title', 'plan', 'lines', 'source', 'sourceLines'));
+    }
+
+    /** JSON: nhu cầu nguyên liệu tính từ kế hoạch sản xuất được chọn. */
+    public function requirements(): void
+    {
+        Auth::allow('KEHOACH_QUANLY');
+        $model = new PlanModel();
+        $id = trim($_GET['id'] ?? '');
+        $source = $model->productionPlan($id);
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$source || $source['TrangThai'] !== 'DA_DUYET') {
+            http_response_code(404);
+            echo json_encode(['error' => 'Không tìm thấy kế hoạch sản xuất.']);
+            exit;
+        }
+        $products = $model->productionLines($id);
+        echo json_encode([
+            'plan'     => $source,
+            'products' => $products,
+            'lines'    => array_values($model->requirements($id)),
+            'missing'  => array_values(array_map(fn($p) => $p['TenHang'], array_filter($products, fn($p) => (int)$p['SoDinhMuc'] === 0))),
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     public function save(): void
@@ -55,16 +83,24 @@ class PlanController extends BaseController
             }
         }
 
+        $khsx = trim($_POST['khsx'] ?? '');
         $date = $_POST['date'] ?? '';
         $note = trim($_POST['note'] ?? '');
         $codes = $_POST['code'] ?? []; $qtys = $_POST['qty'] ?? []; $notes = $_POST['line_note'] ?? [];
         $back = $isEdit ? '/plans/edit?id=' . urlencode($id) : '/plans/create';
         $err = null;
 
-        $d = DateTime::createFromFormat('Y-m-d', $date);
-        if (!$d || $d->format('Y-m-d') !== $date) { $err = 'Thời gian sử dụng không hợp lệ.'; }
-        elseif ($date < date('Y-m-d')) { $err = 'Thời gian sử dụng không được nhỏ hơn ngày hôm nay.'; }
-        elseif (mb_strlen($note) > 500) { $err = 'Ghi chú tối đa 500 ký tự.'; }
+        $source = $khsx !== '' ? $model->productionPlan($khsx) : null;
+        $req = [];
+        if (!$source || $source['TrangThai'] !== 'DA_DUYET') { $err = 'Vui lòng chọn kế hoạch sản xuất làm căn cứ.'; }
+        else { $req = $model->requirements($khsx); if (!$req) { $err = 'Kế hoạch sản xuất này chưa có định mức nguyên liệu nên không tính được nhu cầu.'; } }
+
+        if (!$err) {
+            $d = DateTime::createFromFormat('Y-m-d', $date);
+            if (!$d || $d->format('Y-m-d') !== $date) { $err = 'Thời gian sử dụng không hợp lệ.'; }
+            elseif ($date < date('Y-m-d')) { $err = 'Thời gian sử dụng không được nhỏ hơn ngày hôm nay.'; }
+            elseif (mb_strlen($note) > 500) { $err = 'Ghi chú tối đa 500 ký tự.'; }
+        }
 
         $valid = array_flip($model->validMaterialCodes());
         $lines = []; $seen = [];
@@ -76,15 +112,22 @@ class PlanController extends BaseController
                 if (isset($seen[$code])) { $err = 'Nguyên liệu ' . $code . ' bị trùng trong kế hoạch.'; break; }
                 if (!is_numeric($qty) || (float)$qty <= 0) { $err = 'Số lượng của ' . $code . ' phải lớn hơn 0.'; break; }
                 $seen[$code] = true;
-                $lines[] = ['code' => $code, 'qty' => round((float)$qty, 2), 'note' => mb_substr(trim((string)($notes[$i] ?? '')), 0, 300)];
+                // Nhu cầu luôn tính lại ở server, không tin dữ liệu từ trình duyệt
+                $lines[] = ['code' => $code, 'qty' => round((float)$qty, 2), 'need' => isset($req[$code]) ? $req[$code]['NhuCau'] : null,
+                            'note' => mb_substr(trim((string)($notes[$i] ?? '')), 0, 300)];
+            }
+        }
+        if (!$err) {
+            foreach ($req as $code => $r) {
+                if (!isset($seen[$code])) { $err = 'Thiếu nguyên liệu ' . $r['TenHang'] . ' (' . $code . ') theo định mức của kế hoạch sản xuất.'; break; }
             }
         }
         if ($err) { $this->msg('error', $err); $this->go($back); }
 
         try {
             $user = Auth::user();
-            $savedId = $model->save(['date' => $date, 'note' => $note], $lines, $isEdit ? $id : null, $user['MaTaiKhoan']);
-            Auth::log($user['MaTaiKhoan'], $isEdit ? 'CAP_NHAT_KE_HOACH' : 'TAO_KE_HOACH', 'ke_hoach_nguyen_lieu', $savedId, 'Chuyển trạng thái CHO_PHE_DUYET');
+            $savedId = $model->save(['khsx' => $khsx, 'date' => $date, 'note' => $note], $lines, $isEdit ? $id : null, $user['MaTaiKhoan']);
+            Auth::log($user['MaTaiKhoan'], $isEdit ? 'CAP_NHAT_KE_HOACH' : 'TAO_KE_HOACH', 'ke_hoach_nguyen_lieu', $savedId, 'Căn cứ ' . $khsx . '; chuyển trạng thái CHO_PHE_DUYET');
             $this->msg('success', 'Đã lưu kế hoạch ' . $savedId . ' và gửi chờ phê duyệt.');
             $this->go('/plans/detail?id=' . urlencode($savedId));
         } catch (Throwable $e) {
@@ -107,7 +150,8 @@ class PlanController extends BaseController
             $lines = $model->items($id);
         }
         $materials = $model->materials();
+        $productionPlans = $model->productionPlans();
         $title = $plan ? 'Chỉnh sửa kế hoạch ' . $plan['MaKeHoach'] : 'Lập kế hoạch nguyên liệu';
-        $this->render('plans/form', compact('title', 'plan', 'lines', 'materials'));
+        $this->render('plans/form', compact('title', 'plan', 'lines', 'materials', 'productionPlans'));
     }
 }
