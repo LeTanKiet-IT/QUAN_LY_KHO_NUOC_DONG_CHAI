@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.1
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
 -- Máy chủ: 127.0.0.1
--- Thời gian đã tạo: Th12 03, 2026 lúc 01:26 PM
--- Phiên bản máy phục vụ: 10.4.32-MariaDB
--- Phiên bản PHP: 8.2.12
+-- Thời gian đã tạo: Th10 28, 2026 lúc 05:55 PM
+-- Phiên bản máy phục vụ: 10.11.16-MariaDB
+-- Phiên bản PHP: 8.3.36
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -94,12 +94,27 @@ CREATE TABLE `chi_tiet_ke_hoach` (
 --
 
 INSERT INTO `chi_tiet_ke_hoach` (`MaChiTiet`, `MaKeHoach`, `MaHang`, `SoLuongCan`, `SoLuongNhuCau`, `GhiChu`) VALUES
-(2, 'KH261028A002', 'NL001', 600.00, 360.00, 'Đợt 2'),
-(3, 'KH261028A001', 'NL001', 1000.00, 840.00, NULL),
-(4, 'KH261028A001', 'NL002', 16800.00, 16800.00, NULL),
-(5, 'KH261028A001', 'NL003', 16800.00, 16800.00, NULL),
-(6, 'KH261028A002', 'NL002', 7200.00, 7200.00, NULL),
-(7, 'KH261028A002', 'NL003', 7200.00, 7200.00, NULL);
+(1, 'KH261028A001', 'NL001', 500.00, 840.00, 'Đợt 1'),
+(2, 'KH261028A001', 'NL002', 10000.00, 16800.00, 'Đợt 1'),
+(3, 'KH261028A001', 'NL003', 10000.00, 16800.00, 'Đợt 1'),
+(4, 'KH261028A002', 'NL001', 600.00, 360.00, 'Dự phòng hao hụt'),
+(5, 'KH261028A002', 'NL002', 7200.00, 7200.00, NULL),
+(6, 'KH261028A002', 'NL003', 7200.00, 7200.00, NULL),
+(7, 'KH261204C004', 'NL001', 340.00, 340.00, 'Đợt 2'),
+(8, 'KH261204C004', 'NL002', 6800.00, 6800.00, 'Đợt 2'),
+(9, 'KH261204C004', 'NL003', 6800.00, 6800.00, 'Đợt 2'),
+(10, 'KH261201C001', 'NL001', 400.00, 720.00, 'Đợt 1'),
+(11, 'KH261201C001', 'NL002', 3000.00, 4800.00, 'Đợt 1'),
+(12, 'KH261201C001', 'NL003', 3000.00, 4800.00, 'Đợt 1'),
+(13, 'KH261201C001', 'NL004', 200.00, 400.00, 'Đợt 1'),
+(14, 'KH261203C002', 'NL001', 320.00, 320.00, 'Đợt 2'),
+(15, 'KH261203C002', 'NL002', 1800.00, 1800.00, 'Đợt 2'),
+(16, 'KH261203C002', 'NL003', 1800.00, 1800.00, 'Đợt 2'),
+(17, 'KH261203C002', 'NL004', 200.00, 200.00, 'Đợt 2'),
+(18, 'KH261202C003', 'NL001', 480.00, 480.00, NULL),
+(19, 'KH261202C003', 'NL002', 7200.00, 7200.00, NULL),
+(20, 'KH261202C003', 'NL003', 7200.00, 7200.00, NULL),
+(21, 'KH261202C003', 'NL004', 100.00, 100.00, NULL);
 
 -- --------------------------------------------------------
 
@@ -121,7 +136,12 @@ CREATE TABLE `chi_tiet_ke_hoach_san_xuat` (
 INSERT INTO `chi_tiet_ke_hoach_san_xuat` (`MaChiTiet`, `MaKHSX`, `MaThanhPham`, `SoLuong`) VALUES
 (1, 'KHSX001', 'TP001', 500.00),
 (2, 'KHSX001', 'TP003', 200.00),
-(3, 'KHSX002', 'TP001', 300.00);
+(3, 'KHSX002', 'TP001', 300.00),
+(4, 'KHSX003', 'TP002', 400.00),
+(5, 'KHSX004', 'TP001', 250.00),
+(6, 'KHSX004', 'TP002', 100.00),
+(7, 'KHSX005', 'TP002', 200.00),
+(8, 'KHSX006', 'TP001', 150.00);
 
 -- --------------------------------------------------------
 
@@ -141,7 +161,7 @@ CREATE TABLE `chi_tiet_kiem_ke` (
   `NguyenNhan` varchar(500) DEFAULT NULL,
   `BienPhapXuLy` varchar(500) DEFAULT NULL,
   `TrangThaiXuLy` enum('KHONG_CHENH_LECH','CHO_DUYET','DA_DUYET','TU_CHOI','DA_CAP_NHAT') NOT NULL DEFAULT 'KHONG_CHENH_LECH'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ;
 
 --
 -- Đang đổ dữ liệu cho bảng `chi_tiet_kiem_ke`
@@ -178,19 +198,6 @@ INSERT INTO `chi_tiet_phieu_nhap` (`MaChiTietNhap`, `MaPhieuNhap`, `MaHang`, `Ma
 (5, 'PN202610280007258B5A3B', 'TP001', 2, 10.00),
 (6, 'PN202610280020590BAA64', 'NL001', 5, 20.00),
 (7, 'PN20261028004852D432CB', 'NL001', 4, 20.00);
-
--- --------------------------------------------------------
-
---
--- Cấu trúc bảng cho bảng `chi_tiet_phieu_xuat`
---
-
-CREATE TABLE `chi_tiet_phieu_xuat` (
-  `MaChiTiet` bigint(20) UNSIGNED NOT NULL,
-  `MaPhieuXuat` varchar(30) NOT NULL,
-  `MaLo` varchar(30) NOT NULL,
-  `SoLuongXuat` decimal(12,2) NOT NULL
-) ;
 
 -- --------------------------------------------------------
 
@@ -244,6 +251,10 @@ INSERT INTO `dinh_muc_nguyen_lieu` (`MaThanhPham`, `MaNguyenLieu`, `SoLuong`) VA
 ('TP001', 'NL001', 1.2000),
 ('TP001', 'NL002', 24.0000),
 ('TP001', 'NL003', 24.0000),
+('TP002', 'NL001', 1.8000),
+('TP002', 'NL002', 12.0000),
+('TP002', 'NL003', 12.0000),
+('TP002', 'NL004', 1.0000),
 ('TP003', 'NL001', 1.2000),
 ('TP003', 'NL002', 24.0000),
 ('TP003', 'NL003', 24.0000);
@@ -270,7 +281,9 @@ INSERT INTO `hang_hoa` (`MaHang`, `TenHang`, `LoaiHang`, `DonViTinh`, `TrangThai
 ('NL001', 'Hạt nhựa PET', 'NGUYEN_LIEU', 'Kg', 'ACTIVE'),
 ('NL002', 'Nắp chai', 'NGUYEN_LIEU', 'Cái', 'ACTIVE'),
 ('NL003', 'Nhãn chai', 'NGUYEN_LIEU', 'Cái', 'ACTIVE'),
+('NL004', 'Thùng carton', 'NGUYEN_LIEU', 'Cái', 'ACTIVE'),
 ('TP001', 'Chai nước đóng chai 500ml', 'THANH_PHAM', 'Thùng', 'ACTIVE'),
+('TP002', 'Chai nước đóng chai 1,5L', 'THANH_PHAM', 'Thùng', 'ACTIVE'),
 ('TP003', 'Chai nước đóng chai 500ml - Lô 3', 'THANH_PHAM', 'Thùng', 'ACTIVE');
 
 -- --------------------------------------------------------
@@ -327,7 +340,9 @@ CREATE TABLE `ke_hoach_nguyen_lieu` (
   `ThoiGianSuDung` date NOT NULL,
   `TrangThai` enum('NHAP','CHO_PHE_DUYET','CHO_CHINH_SUA','DA_PHE_DUYET','TU_CHOI') NOT NULL DEFAULT 'NHAP',
   `LyDo` varchar(500) DEFAULT NULL COMMENT 'Lý do từ chối / nội dung yêu cầu chỉnh sửa của Ban giám đốc',
-  `GhiChu` varchar(500) DEFAULT NULL
+  `GhiChu` varchar(500) DEFAULT NULL,
+  `MaNguoiCapNhat` varchar(20) DEFAULT NULL COMMENT 'Người cập nhật gần nhất',
+  `NgayCapNhat` datetime DEFAULT NULL COMMENT 'Thời điểm cập nhật gần nhất'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -335,8 +350,12 @@ CREATE TABLE `ke_hoach_nguyen_lieu` (
 --
 
 INSERT INTO `ke_hoach_nguyen_lieu` (`MaKeHoach`, `NgayLap`, `MaNguoiLap`, `MaKHSX`, `ThoiGianSuDung`, `TrangThai`, `LyDo`, `GhiChu`) VALUES
-('KH261028A001', '2026-10-28 20:38:28', 'TK_NVKHO01', 'KHSX001', '2026-11-11', 'CHO_PHE_DUYET', 'Giảm số lượng hạt nhựa PET xuống còn 800 kg.', 'Kế hoạch sản xuất tuần tới'),
-('KH261028A002', '2026-10-28 20:38:28', 'TK_NVKHO01', 'KHSX002', '2026-11-27', 'CHO_PHE_DUYET', NULL, NULL);
+('KH261028A001', '2026-10-28 20:38:28', 'TK_NVKHO01', 'KHSX001', '2026-11-11', 'DA_PHE_DUYET', NULL, 'Đợt 1: mua trước một phần, đợt 2 mua sau'),
+('KH261028A002', '2026-10-28 20:38:28', 'TK_NVKHO01', 'KHSX002', '2026-12-28', 'CHO_PHE_DUYET', NULL, NULL),
+('KH261201C001', '2026-12-01 09:15:00', 'TK_NVKHO01', 'KHSX003', '2027-01-10', 'DA_PHE_DUYET', NULL, 'Đợt 1'),
+('KH261202C003', '2026-12-02 14:20:00', 'TK_NVKHO01', 'KHSX004', '2027-02-01', 'TU_CHOI', 'Chưa đủ ngân sách mua nguyên liệu.', NULL),
+('KH261203C002', '2026-12-03 10:05:00', 'TK_NVKHO01', 'KHSX003', '2027-01-15', 'CHO_CHINH_SUA', 'Đề nghị làm tròn số lượng nắp chai và nhãn chai lên 2.000 cái.', 'Đợt 2'),
+('KH261204C004', '2026-12-04 16:40:00', 'TK_NVKHO01', 'KHSX001', '2026-12-14', 'CHO_PHE_DUYET', NULL, 'Đợt 2: phần còn lại của KHSX001');
 
 -- --------------------------------------------------------
 
@@ -358,7 +377,11 @@ CREATE TABLE `ke_hoach_san_xuat` (
 
 INSERT INTO `ke_hoach_san_xuat` (`MaKHSX`, `TenKeHoach`, `NgayBatDau`, `TrangThai`, `GhiChu`) VALUES
 ('KHSX001', 'Sản xuất nước đóng chai đợt 1', '2026-12-17', 'DA_DUYET', NULL),
-('KHSX002', 'Sản xuất nước đóng chai đợt 2', '2027-01-02', 'DA_DUYET', NULL);
+('KHSX002', 'Sản xuất nước đóng chai đợt 2', '2027-01-02', 'DA_DUYET', NULL),
+('KHSX003', 'Sản xuất chai 1,5L đợt 1', '2027-01-20', 'DA_DUYET', NULL),
+('KHSX004', 'Sản xuất nước đóng chai 500ml và 1,5L tháng 2', '2027-02-10', 'DA_DUYET', NULL),
+('KHSX005', 'Sản xuất chai 1,5L đợt 2', '2027-03-01', 'DA_DUYET', NULL),
+('KHSX006', 'Sản xuất nước đóng chai đợt 6 (đã hủy)', '2027-03-15', 'HUY', 'Kế hoạch bị hủy nên không dùng làm căn cứ');
 
 -- --------------------------------------------------------
 
@@ -413,9 +436,7 @@ INSERT INTO `lich_su_thao_tac` (`MaLichSu`, `MaTaiKhoan`, `ThoiGian`, `HanhDong`
 (9, 'TK001', '2026-10-28 20:49:40', 'DANG_NHAP', 'tai_khoan', 'TK001', 'Đăng nhập thành công'),
 (10, 'TK001', '2026-10-28 23:29:56', 'DANG_NHAP', 'tai_khoan', 'TK001', 'Đăng nhập thành công'),
 (11, 'TK001', '2026-10-28 23:31:43', 'CAP_NHAT_KE_HOACH', 'ke_hoach_nguyen_lieu', 'KH261028A001', 'Chuyển trạng thái CHO_PHE_DUYET'),
-(12, 'TK001', '2026-10-28 23:36:30', 'LUU_NHAP_KIEM_KE', 'bien_ban_kiem_ke', 'BB26102823363019380226', 'Kế hoạch KKDEMO001; kho KHO01'),
-(13, 'TK001', '2026-12-03 18:59:16', 'DANG_NHAP', 'tai_khoan', 'TK001', 'Đăng nhập thành công'),
-(14, 'TK001', '2026-12-03 19:08:28', 'DANG_NHAP', 'tai_khoan', 'TK001', 'Đăng nhập thành công');
+(12, 'TK001', '2026-10-28 23:36:30', 'LUU_NHAP_KIEM_KE', 'bien_ban_kiem_ke', 'BB26102823363019380226', 'Kế hoạch KKDEMO001; kho KHO01');
 
 -- --------------------------------------------------------
 
@@ -428,23 +449,21 @@ CREATE TABLE `lo_hang` (
   `MaHang` varchar(30) NOT NULL,
   `MaPhieuNhap` varchar(30) NOT NULL,
   `SoLuongNhap` decimal(12,2) NOT NULL,
-  `TrangThai` enum('DA_NHAP_KHO') NOT NULL DEFAULT 'DA_NHAP_KHO',
-  `HanSuDung` date DEFAULT NULL COMMENT 'Ngay het han xac minh tu lo hang',
-  `SoLuongDaXuat` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'Tong so luong da xuat cua lo'
+  `TrangThai` enum('DA_NHAP_KHO') NOT NULL DEFAULT 'DA_NHAP_KHO'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Đang đổ dữ liệu cho bảng `lo_hang`
 --
 
-INSERT INTO `lo_hang` (`MaLo`, `MaHang`, `MaPhieuNhap`, `SoLuongNhap`, `TrangThai`, `HanSuDung`, `SoLuongDaXuat`) VALUES
-('LO20261027233933E43CEC', 'NL001', 'PN20261027233933AF4D75', 500.00, 'DA_NHAP_KHO', NULL, 0.00),
-('LO20261027234004C8454F', 'TP003', 'PN2026102723400410D36F', 500.00, 'DA_NHAP_KHO', NULL, 0.00),
-('LO2026102723551434AB90', 'TP001', 'PN20261027235514F18E88', 10.00, 'DA_NHAP_KHO', NULL, 0.00),
-('LO20261028000431986947', 'TP001', 'PN202610280004317DF479', 10.00, 'DA_NHAP_KHO', NULL, 0.00),
-('LO2026102800072590159F', 'TP001', 'PN202610280007258B5A3B', 10.00, 'DA_NHAP_KHO', NULL, 0.00),
-('LO202610280020597FA170', 'NL001', 'PN202610280020590BAA64', 20.00, 'DA_NHAP_KHO', NULL, 0.00),
-('LO2026102800485283CA1D', 'NL001', 'PN20261028004852D432CB', 20.00, 'DA_NHAP_KHO', NULL, 0.00);
+INSERT INTO `lo_hang` (`MaLo`, `MaHang`, `MaPhieuNhap`, `SoLuongNhap`, `TrangThai`) VALUES
+('LO20261027233933E43CEC', 'NL001', 'PN20261027233933AF4D75', 500.00, 'DA_NHAP_KHO'),
+('LO20261027234004C8454F', 'TP003', 'PN2026102723400410D36F', 500.00, 'DA_NHAP_KHO'),
+('LO2026102723551434AB90', 'TP001', 'PN20261027235514F18E88', 10.00, 'DA_NHAP_KHO'),
+('LO20261028000431986947', 'TP001', 'PN202610280004317DF479', 10.00, 'DA_NHAP_KHO'),
+('LO2026102800072590159F', 'TP001', 'PN202610280007258B5A3B', 10.00, 'DA_NHAP_KHO'),
+('LO202610280020597FA170', 'NL001', 'PN202610280020590BAA64', 20.00, 'DA_NHAP_KHO'),
+('LO2026102800485283CA1D', 'NL001', 'PN20261028004852D432CB', 20.00, 'DA_NHAP_KHO');
 
 -- --------------------------------------------------------
 
@@ -510,25 +529,6 @@ INSERT INTO `phieu_nhap_kho` (`MaPhieuNhap`, `NgayNhap`, `LoaiNhap`, `MaChungTu`
 -- --------------------------------------------------------
 
 --
--- Cấu trúc bảng cho bảng `phieu_xuat_kho`
---
-
-CREATE TABLE `phieu_xuat_kho` (
-  `MaPhieuXuat` varchar(30) NOT NULL,
-  `MaYeuCau` varchar(30) NOT NULL,
-  `RequestNonce` char(64) NOT NULL COMMENT 'Ngan gui trung bieu mau',
-  `NgayXuat` datetime NOT NULL DEFAULT current_timestamp(),
-  `MaKho` varchar(20) NOT NULL,
-  `MaHang` varchar(30) NOT NULL,
-  `MaNguoiLap` varchar(20) NOT NULL,
-  `NguoiNhan` varchar(120) NOT NULL,
-  `SoLuongXuat` decimal(12,2) NOT NULL,
-  `TrangThai` enum('DA_XUAT') NOT NULL DEFAULT 'DA_XUAT'
-) ;
-
--- --------------------------------------------------------
-
---
 -- Cấu trúc bảng cho bảng `quyen`
 --
 
@@ -550,8 +550,7 @@ INSERT INTO `quyen` (`MaQuyen`, `TenQuyen`, `MoTa`) VALUES
 ('KIEMKE_LAP', 'Lập biên bản kiểm kê', 'Kiểm kê, lưu nháp và xác nhận'),
 ('NHAPKHO_QUANLY', 'Quản lý nhập kho', 'Lập và quản lý phiếu nhập kho'),
 ('TAIKHOAN_QUANLY', 'Quản lý tài khoản', 'Thêm sửa khóa tài khoản và gán vai trò'),
-('TAIKHOAN_XEM', 'Xem tài khoản', 'Xem danh sách tài khoản'),
-('XUATKHO_QUANLY', 'Lap phieu xuat kho', 'Lap va xem phieu xuat kho theo yeu cau FEFO');
+('TAIKHOAN_XEM', 'Xem tài khoản', 'Xem danh sách tài khoản');
 
 -- --------------------------------------------------------
 
@@ -578,7 +577,7 @@ CREATE TABLE `tai_khoan` (
 
 INSERT INTO `tai_khoan` (`MaTaiKhoan`, `TenDangNhap`, `MatKhauHash`, `HoTen`, `Email`, `SoDienThoai`, `MaVaiTro`, `TrangThai`, `NgayTao`, `LanDangNhapCuoi`) VALUES
 ('TK_NVKHO01', 'nhanvienkho', '$2y$12$g8DhGy8/EoqrluNGr4T3h.09DRP1OMFWkHpSlnJ7crVRVrpxHSPrC', 'Nhân viên kho', 'nhanvienkho@example.com', NULL, 'NVKHO', 'ACTIVE', '2026-10-27 22:30:26', '2026-10-27 22:35:29'),
-('TK001', 'admin', '$2y$12$JD.BvTqEYHKMdoO24ZwsBuiaxVplvBJbhtLz/m4skitxasDt126gG', 'Quản trị hệ thống', 'admin@example.com', NULL, 'ADMIN', 'ACTIVE', '2026-10-27 22:01:04', '2026-12-03 19:08:28');
+('TK001', 'admin', '$2y$12$JD.BvTqEYHKMdoO24ZwsBuiaxVplvBJbhtLz/m4skitxasDt126gG', 'Quản trị hệ thống', 'admin@example.com', NULL, 'ADMIN', 'ACTIVE', '2026-10-27 22:01:04', '2026-10-28 23:29:56');
 
 -- --------------------------------------------------------
 
@@ -598,6 +597,9 @@ CREATE TABLE `ton_kho` (
 
 INSERT INTO `ton_kho` (`MaKho`, `MaHang`, `SoLuongTon`) VALUES
 ('KHO01', 'NL001', 520.00),
+('KHO01', 'NL002', 12000.00),
+('KHO01', 'NL003', 9000.00),
+('KHO01', 'NL004', 800.00),
 ('KHO01', 'TP001', 20.00),
 ('KHO01', 'TP003', 500.00),
 ('KHO02', 'NL001', 20.00),
@@ -650,34 +652,13 @@ INSERT INTO `vai_tro_quyen` (`MaVaiTro`, `MaQuyen`) VALUES
 ('ADMIN', 'NHAPKHO_QUANLY'),
 ('ADMIN', 'TAIKHOAN_QUANLY'),
 ('ADMIN', 'TAIKHOAN_XEM'),
-('ADMIN', 'XUATKHO_QUANLY'),
 ('HOIDONG', 'KIEMKE_LAP'),
 ('KIEMDINH', 'HANGLOI_XEM'),
 ('NVKHO', 'HANGLOI_QUANLY'),
 ('NVKHO', 'HANGLOI_XEM'),
 ('NVKHO', 'KEHOACH_QUANLY'),
 ('NVKHO', 'KEHOACH_XEM'),
-('NVKHO', 'NHAPKHO_QUANLY'),
-('NVKHO', 'XUATKHO_QUANLY');
-
--- --------------------------------------------------------
-
---
--- Cấu trúc bảng cho bảng `yeu_cau_xuat_kho`
---
-
-CREATE TABLE `yeu_cau_xuat_kho` (
-  `MaYeuCau` varchar(30) NOT NULL,
-  `MaKho` varchar(20) NOT NULL,
-  `MaHang` varchar(30) NOT NULL,
-  `MaNhanVienDuocGiao` varchar(20) NOT NULL COMMENT 'Nhan vien kho duoc phan cong xu ly',
-  `SoLuongYeuCau` decimal(12,2) NOT NULL,
-  `SoLuongDaXuat` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `NguoiNhan` varchar(120) NOT NULL,
-  `MaChungTu` varchar(50) DEFAULT NULL,
-  `TrangThai` enum('CHO_XUAT','DA_XUAT_MOT_PHAN','HOAN_THANH','HUY') NOT NULL DEFAULT 'CHO_XUAT',
-  `NgayTao` datetime NOT NULL DEFAULT current_timestamp()
-) ;
+('NVKHO', 'NHAPKHO_QUANLY');
 
 --
 -- Chỉ mục cho các bảng đã đổ
@@ -730,14 +711,6 @@ ALTER TABLE `chi_tiet_phieu_nhap`
   ADD KEY `MaPhieuNhap` (`MaPhieuNhap`),
   ADD KEY `MaHang` (`MaHang`),
   ADD KEY `MaChiTietNguon` (`MaChiTietNguon`);
-
---
--- Chỉ mục cho bảng `chi_tiet_phieu_xuat`
---
-ALTER TABLE `chi_tiet_phieu_xuat`
-  ADD PRIMARY KEY (`MaChiTiet`),
-  ADD UNIQUE KEY `uq_px_lo` (`MaPhieuXuat`,`MaLo`),
-  ADD KEY `fk_ctx_lo` (`MaLo`);
 
 --
 -- Chỉ mục cho bảng `chung_tu_nguon`
@@ -806,8 +779,7 @@ ALTER TABLE `lich_su_thao_tac`
 ALTER TABLE `lo_hang`
   ADD PRIMARY KEY (`MaLo`),
   ADD KEY `MaHang` (`MaHang`),
-  ADD KEY `MaPhieuNhap` (`MaPhieuNhap`),
-  ADD KEY `idx_lo_hsd` (`MaHang`,`HanSuDung`);
+  ADD KEY `MaPhieuNhap` (`MaPhieuNhap`);
 
 --
 -- Chỉ mục cho bảng `phieu_hang_loi`
@@ -824,17 +796,6 @@ ALTER TABLE `phieu_nhap_kho`
   ADD KEY `MaChungTu` (`MaChungTu`),
   ADD KEY `MaKho` (`MaKho`),
   ADD KEY `MaNguoiLap` (`MaNguoiLap`);
-
---
--- Chỉ mục cho bảng `phieu_xuat_kho`
---
-ALTER TABLE `phieu_xuat_kho`
-  ADD PRIMARY KEY (`MaPhieuXuat`),
-  ADD UNIQUE KEY `uq_px_nonce` (`RequestNonce`),
-  ADD KEY `idx_px_ycx` (`MaYeuCau`),
-  ADD KEY `fk_px_kho` (`MaKho`),
-  ADD KEY `fk_px_hang` (`MaHang`),
-  ADD KEY `fk_px_user` (`MaNguoiLap`);
 
 --
 -- Chỉ mục cho bảng `quyen`
@@ -873,16 +834,6 @@ ALTER TABLE `vai_tro_quyen`
   ADD KEY `MaQuyen` (`MaQuyen`);
 
 --
--- Chỉ mục cho bảng `yeu_cau_xuat_kho`
---
-ALTER TABLE `yeu_cau_xuat_kho`
-  ADD PRIMARY KEY (`MaYeuCau`),
-  ADD KEY `idx_ycx_status` (`TrangThai`),
-  ADD KEY `idx_ycx_assigned` (`MaNhanVienDuocGiao`,`TrangThai`),
-  ADD KEY `fk_ycx_kho` (`MaKho`),
-  ADD KEY `fk_ycx_hang` (`MaHang`);
-
---
 -- AUTO_INCREMENT cho các bảng đã đổ
 --
 
@@ -896,19 +847,19 @@ ALTER TABLE `chi_tiet_chung_tu_nguon`
 -- AUTO_INCREMENT cho bảng `chi_tiet_ke_hoach`
 --
 ALTER TABLE `chi_tiet_ke_hoach`
-  MODIFY `MaChiTiet` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `MaChiTiet` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
 -- AUTO_INCREMENT cho bảng `chi_tiet_ke_hoach_san_xuat`
 --
 ALTER TABLE `chi_tiet_ke_hoach_san_xuat`
-  MODIFY `MaChiTiet` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `MaChiTiet` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT cho bảng `chi_tiet_kiem_ke`
 --
 ALTER TABLE `chi_tiet_kiem_ke`
-  MODIFY `MaChiTietKiemKe` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `MaChiTietKiemKe` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT cho bảng `chi_tiet_phieu_nhap`
@@ -917,56 +868,50 @@ ALTER TABLE `chi_tiet_phieu_nhap`
   MODIFY `MaChiTietNhap` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
--- AUTO_INCREMENT cho bảng `chi_tiet_phieu_xuat`
---
-ALTER TABLE `chi_tiet_phieu_xuat`
-  MODIFY `MaChiTiet` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
---
 -- AUTO_INCREMENT cho bảng `lich_su_thao_tac`
 --
 ALTER TABLE `lich_su_thao_tac`
-  MODIFY `MaLichSu` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `MaLichSu` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
--- Các ràng buộc cho các bảng đã đổ
+-- Ràng buộc đối với các bảng kết xuất
 --
 
 --
--- Các ràng buộc cho bảng `bien_ban_kiem_ke`
+-- Ràng buộc cho bảng `bien_ban_kiem_ke`
 --
 ALTER TABLE `bien_ban_kiem_ke`
   ADD CONSTRAINT `fk_uc22_bb_nguoilap` FOREIGN KEY (`NguoiLap`) REFERENCES `tai_khoan` (`MaTaiKhoan`),
   ADD CONSTRAINT `fk_uc22_bb_scope` FOREIGN KEY (`MaKeHoachKiemKe`,`MaKho`) REFERENCES `ke_hoach_kiem_ke_kho` (`MaKeHoachKiemKe`, `MaKho`);
 
 --
--- Các ràng buộc cho bảng `chi_tiet_chung_tu_nguon`
+-- Ràng buộc cho bảng `chi_tiet_chung_tu_nguon`
 --
 ALTER TABLE `chi_tiet_chung_tu_nguon`
   ADD CONSTRAINT `chi_tiet_chung_tu_nguon_ibfk_1` FOREIGN KEY (`MaChungTu`) REFERENCES `chung_tu_nguon` (`MaChungTu`),
   ADD CONSTRAINT `chi_tiet_chung_tu_nguon_ibfk_2` FOREIGN KEY (`MaHang`) REFERENCES `hang_hoa` (`MaHang`);
 
 --
--- Các ràng buộc cho bảng `chi_tiet_ke_hoach`
+-- Ràng buộc cho bảng `chi_tiet_ke_hoach`
 --
 ALTER TABLE `chi_tiet_ke_hoach`
   ADD CONSTRAINT `fk_ctkh_kehoach` FOREIGN KEY (`MaKeHoach`) REFERENCES `ke_hoach_nguyen_lieu` (`MaKeHoach`) ON DELETE CASCADE;
 
 --
--- Các ràng buộc cho bảng `chi_tiet_ke_hoach_san_xuat`
+-- Ràng buộc cho bảng `chi_tiet_ke_hoach_san_xuat`
 --
 ALTER TABLE `chi_tiet_ke_hoach_san_xuat`
   ADD CONSTRAINT `fk_ctkhsx` FOREIGN KEY (`MaKHSX`) REFERENCES `ke_hoach_san_xuat` (`MaKHSX`) ON DELETE CASCADE;
 
 --
--- Các ràng buộc cho bảng `chi_tiet_kiem_ke`
+-- Ràng buộc cho bảng `chi_tiet_kiem_ke`
 --
 ALTER TABLE `chi_tiet_kiem_ke`
   ADD CONSTRAINT `fk_uc22_ct_bb` FOREIGN KEY (`MaBienBan`) REFERENCES `bien_ban_kiem_ke` (`MaBienBan`),
   ADD CONSTRAINT `fk_uc22_ct_hang` FOREIGN KEY (`MaHang`) REFERENCES `hang_hoa` (`MaHang`);
 
 --
--- Các ràng buộc cho bảng `chi_tiet_phieu_nhap`
+-- Ràng buộc cho bảng `chi_tiet_phieu_nhap`
 --
 ALTER TABLE `chi_tiet_phieu_nhap`
   ADD CONSTRAINT `chi_tiet_phieu_nhap_ibfk_1` FOREIGN KEY (`MaPhieuNhap`) REFERENCES `phieu_nhap_kho` (`MaPhieuNhap`),
@@ -974,46 +919,39 @@ ALTER TABLE `chi_tiet_phieu_nhap`
   ADD CONSTRAINT `chi_tiet_phieu_nhap_ibfk_3` FOREIGN KEY (`MaChiTietNguon`) REFERENCES `chi_tiet_chung_tu_nguon` (`MaChiTiet`);
 
 --
--- Các ràng buộc cho bảng `chi_tiet_phieu_xuat`
---
-ALTER TABLE `chi_tiet_phieu_xuat`
-  ADD CONSTRAINT `fk_ctx_lo` FOREIGN KEY (`MaLo`) REFERENCES `lo_hang` (`MaLo`),
-  ADD CONSTRAINT `fk_ctx_px` FOREIGN KEY (`MaPhieuXuat`) REFERENCES `phieu_xuat_kho` (`MaPhieuXuat`);
-
---
--- Các ràng buộc cho bảng `ke_hoach_kiem_ke`
+-- Ràng buộc cho bảng `ke_hoach_kiem_ke`
 --
 ALTER TABLE `ke_hoach_kiem_ke`
   ADD CONSTRAINT `fk_uc22_kh_nguoilap` FOREIGN KEY (`NguoiLap`) REFERENCES `tai_khoan` (`MaTaiKhoan`);
 
 --
--- Các ràng buộc cho bảng `ke_hoach_kiem_ke_kho`
+-- Ràng buộc cho bảng `ke_hoach_kiem_ke_kho`
 --
 ALTER TABLE `ke_hoach_kiem_ke_kho`
   ADD CONSTRAINT `fk_uc22_scope_kh` FOREIGN KEY (`MaKeHoachKiemKe`) REFERENCES `ke_hoach_kiem_ke` (`MaKeHoachKiemKe`),
   ADD CONSTRAINT `fk_uc22_scope_kho` FOREIGN KEY (`MaKho`) REFERENCES `kho` (`MaKho`);
 
 --
--- Các ràng buộc cho bảng `lich_su_thao_tac`
+-- Ràng buộc cho bảng `lich_su_thao_tac`
 --
 ALTER TABLE `lich_su_thao_tac`
   ADD CONSTRAINT `lich_su_thao_tac_ibfk_1` FOREIGN KEY (`MaTaiKhoan`) REFERENCES `tai_khoan` (`MaTaiKhoan`) ON DELETE SET NULL;
 
 --
--- Các ràng buộc cho bảng `lo_hang`
+-- Ràng buộc cho bảng `lo_hang`
 --
 ALTER TABLE `lo_hang`
   ADD CONSTRAINT `lo_hang_ibfk_1` FOREIGN KEY (`MaHang`) REFERENCES `hang_hoa` (`MaHang`),
   ADD CONSTRAINT `lo_hang_ibfk_2` FOREIGN KEY (`MaPhieuNhap`) REFERENCES `phieu_nhap_kho` (`MaPhieuNhap`);
 
 --
--- Các ràng buộc cho bảng `phieu_hang_loi`
+-- Ràng buộc cho bảng `phieu_hang_loi`
 --
 ALTER TABLE `phieu_hang_loi`
   ADD CONSTRAINT `phieu_hang_loi_ibfk_1` FOREIGN KEY (`MaNguoiLap`) REFERENCES `tai_khoan` (`MaTaiKhoan`);
 
 --
--- Các ràng buộc cho bảng `phieu_nhap_kho`
+-- Ràng buộc cho bảng `phieu_nhap_kho`
 --
 ALTER TABLE `phieu_nhap_kho`
   ADD CONSTRAINT `phieu_nhap_kho_ibfk_1` FOREIGN KEY (`MaChungTu`) REFERENCES `chung_tu_nguon` (`MaChungTu`),
@@ -1021,41 +959,24 @@ ALTER TABLE `phieu_nhap_kho`
   ADD CONSTRAINT `phieu_nhap_kho_ibfk_3` FOREIGN KEY (`MaNguoiLap`) REFERENCES `tai_khoan` (`MaTaiKhoan`);
 
 --
--- Các ràng buộc cho bảng `phieu_xuat_kho`
---
-ALTER TABLE `phieu_xuat_kho`
-  ADD CONSTRAINT `fk_px_hang` FOREIGN KEY (`MaHang`) REFERENCES `hang_hoa` (`MaHang`),
-  ADD CONSTRAINT `fk_px_kho` FOREIGN KEY (`MaKho`) REFERENCES `kho` (`MaKho`),
-  ADD CONSTRAINT `fk_px_user` FOREIGN KEY (`MaNguoiLap`) REFERENCES `tai_khoan` (`MaTaiKhoan`),
-  ADD CONSTRAINT `fk_px_ycx` FOREIGN KEY (`MaYeuCau`) REFERENCES `yeu_cau_xuat_kho` (`MaYeuCau`);
-
---
--- Các ràng buộc cho bảng `tai_khoan`
+-- Ràng buộc cho bảng `tai_khoan`
 --
 ALTER TABLE `tai_khoan`
   ADD CONSTRAINT `tai_khoan_ibfk_1` FOREIGN KEY (`MaVaiTro`) REFERENCES `vai_tro` (`MaVaiTro`);
 
 --
--- Các ràng buộc cho bảng `ton_kho`
+-- Ràng buộc cho bảng `ton_kho`
 --
 ALTER TABLE `ton_kho`
   ADD CONSTRAINT `ton_kho_ibfk_1` FOREIGN KEY (`MaKho`) REFERENCES `kho` (`MaKho`),
   ADD CONSTRAINT `ton_kho_ibfk_2` FOREIGN KEY (`MaHang`) REFERENCES `hang_hoa` (`MaHang`);
 
 --
--- Các ràng buộc cho bảng `vai_tro_quyen`
+-- Ràng buộc cho bảng `vai_tro_quyen`
 --
 ALTER TABLE `vai_tro_quyen`
   ADD CONSTRAINT `vai_tro_quyen_ibfk_1` FOREIGN KEY (`MaVaiTro`) REFERENCES `vai_tro` (`MaVaiTro`),
   ADD CONSTRAINT `vai_tro_quyen_ibfk_2` FOREIGN KEY (`MaQuyen`) REFERENCES `quyen` (`MaQuyen`);
-
---
--- Các ràng buộc cho bảng `yeu_cau_xuat_kho`
---
-ALTER TABLE `yeu_cau_xuat_kho`
-  ADD CONSTRAINT `fk_ycx_assigned` FOREIGN KEY (`MaNhanVienDuocGiao`) REFERENCES `tai_khoan` (`MaTaiKhoan`),
-  ADD CONSTRAINT `fk_ycx_hang` FOREIGN KEY (`MaHang`) REFERENCES `hang_hoa` (`MaHang`),
-  ADD CONSTRAINT `fk_ycx_kho` FOREIGN KEY (`MaKho`) REFERENCES `kho` (`MaKho`);
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

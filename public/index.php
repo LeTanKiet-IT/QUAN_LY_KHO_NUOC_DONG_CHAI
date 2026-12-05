@@ -143,6 +143,7 @@ $routes = [
     'GET /plans/detail' => [PlanController::class, 'detail'],
     'POST /plans/save'  => [PlanController::class, 'save'],
     'GET /plans/requirements' => [PlanController::class, 'requirements'],
+    'POST /plans/delete' => [PlanController::class, 'delete'],
      // UC22 - Lap bien ban kiem ke
     'GET /inventory-counts' => [InventoryCountController::class, 'index'],
     'GET /inventory-counts/create' => [InventoryCountController::class, 'create'],

@@ -22,17 +22,27 @@ $khsx = $plan['MaKHSX'] ?? '';
 
     <section class="panel">
         <div class="panel-title">1. Căn cứ lập kế hoạch</div>
+        <?php $locked = $isEdit && $khsx !== ''; ?>
         <div class="form-grid">
             <div class="field span2">
-                <label for="khsx">Kế hoạch sản xuất *</label>
-                <select class="select" id="khsx" name="khsx" required>
-                    <option value="">-- Chọn kế hoạch sản xuất đã duyệt --</option>
-                    <?php foreach ($productionPlans as $p): ?>
-                        <option value="<?= $h($p['MaKHSX']) ?>" <?= $p['MaKHSX'] === $khsx ? 'selected' : '' ?>>
-                            <?= $h($p['MaKHSX'] . ' - ' . $p['TenKeHoach'] . ' (bắt đầu ' . date('d/m/Y', strtotime($p['NgayBatDau'])) . ')') ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                <label for="khsx">Kế hoạch sản xuất<?= $locked ? '' : ' *' ?></label>
+                <?php if ($locked): ?>
+                    <input type="hidden" id="khsx" name="khsx" value="<?= $h($khsx) ?>">
+                    <div>
+                        <b><?= $h($khsx) ?></b>
+                        <?php if ($sourcePlan): ?> - <?= $h($sourcePlan['TenKeHoach']) ?> (bắt đầu <?= $h(date('d/m/Y', strtotime($sourcePlan['NgayBatDau']))) ?>)<?php endif; ?>
+                    </div>
+                    <p class="hint">Kế hoạch sản xuất nguồn được giữ nguyên khi chỉnh sửa.</p>
+                <?php else: ?>
+                    <select class="select" id="khsx" name="khsx" required>
+                        <option value="">-- Chọn kế hoạch sản xuất (chỉ để xem, làm căn cứ) --</option>
+                        <?php foreach ($productionPlans as $p): ?>
+                            <option value="<?= $h($p['MaKHSX']) ?>" <?= $p['MaKHSX'] === $khsx ? 'selected' : '' ?>>
+                                <?= $h($p['MaKHSX'] . ' - ' . $p['TenKeHoach'] . ' (bắt đầu ' . date('d/m/Y', strtotime($p['NgayBatDau'])) . ')') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
             </div>
         </div>
         <div id="source-box" class="hint" style="margin-top:10px"></div>
@@ -58,7 +68,7 @@ $khsx = $plan['MaKHSX'] ?? '';
             <table>
                 <thead>
                     <tr>
-                        <th style="min-width:220px">Nguyên liệu</th><th>ĐVT</th><th>Nhu cầu theo định mức</th>
+                        <th style="min-width:220px">Nguyên liệu</th><th>ĐVT</th><th>Nhu cầu còn lại</th>
                         <th>Tồn kho</th><th>Số lượng cần *</th><th>Cần mua thêm</th><th>Ghi chú</th><th></th>
                     </tr>
                 </thead>
@@ -68,18 +78,20 @@ $khsx = $plan['MaKHSX'] ?? '';
         <div class="form-actions">
             <button type="button" class="btn btn-light" id="add-line">＋ Thêm nguyên liệu ngoài định mức</button>
         </div>
-        <p class="hint">Dòng nguyên liệu theo định mức được tạo tự động, không xóa được. Cần mua thêm = số lượng cần − tồn kho (không âm). Tồn kho là tổng các kho, chỉ để tham khảo.</p>
+        <p class="hint">Dòng nguyên liệu theo định mức được tạo tự động, không xóa được. Nhu cầu còn lại = nhu cầu theo định mức trừ phần đã có trong các kế hoạch nguyên liệu khác cùng căn cứ. Cần mua thêm = số lượng cần − tồn kho (không âm). Tồn kho là tổng các kho, chỉ để tham khảo.</p>
     </section>
 
     <div class="form-actions">
         <button type="submit" class="btn btn-primary">Lưu và gửi phê duyệt</button>
-        <a class="btn btn-light" href="<?= BASE_URL ?>/plans">Hủy</a>
+        <a class="btn btn-light" id="cancel-btn" href="<?= BASE_URL ?>/plans">Hủy</a>
     </div>
 </form>
 
 <script>
 (function () {
     const BASE = <?= json_encode(BASE_URL) ?>;
+    let dirty = false; // có thay đổi chưa lưu
+    const PLAN_ID = <?= json_encode($isEdit ? $plan['MaKeHoach'] : '') ?>;
     const materials = <?= json_encode($materials, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
     const existing = <?= json_encode(array_map(fn($l) => [
         'code' => $l['MaHang'], 'name' => $l['TenHang'], 'unit' => $l['DonViTinh'], 'stock' => (float)$l['TonKho'],
@@ -135,7 +147,7 @@ $khsx = $plan['MaKHSX'] ?? '';
         };
         sel.addEventListener('change', sync);
         tr.querySelector('.qty').addEventListener('input', () => buy(tr, stock));
-        tr.querySelector('.remove').addEventListener('click', () => tr.remove());
+        tr.querySelector('.remove').addEventListener('click', () => { dirty = true; tr.remove(); });
         tbody.appendChild(tr);
         sync();
     }
@@ -164,11 +176,14 @@ $khsx = $plan['MaKHSX'] ?? '';
         if (!id) { box.textContent = 'Chọn kế hoạch sản xuất để hệ thống tính nhu cầu nguyên liệu.'; return; }
         box.textContent = 'Đang tính nhu cầu nguyên liệu...';
         try {
-            const res = await fetch(BASE + '/plans/requirements?id=' + encodeURIComponent(id), { headers: { 'Accept': 'application/json' } });
+            const res = await fetch(BASE + '/plans/requirements?id=' + encodeURIComponent(id) + '&exclude=' + encodeURIComponent(PLAN_ID), { headers: { 'Accept': 'application/json' } });
             const data = await res.json();
             if (!res.ok) { box.textContent = data.error || 'Không tải được dữ liệu.'; return; }
             const prods = data.products.map(p => `${esc(p.TenHang)}: ${fmt(p.SoLuong)} ${esc(p.DonViTinh)}`).join('; ');
+            const sib = (data.siblings || []).map(s => esc(s.MaKeHoach) + ' (' + esc(s.TrangThai) + ')').join(', ');
             box.innerHTML = '<b>Thành phẩm cần sản xuất:</b> ' + prods
+                + (sib ? '<br><b>Đã có kế hoạch nguyên liệu khác cùng căn cứ:</b> ' + sib + '. Số lượng ở các kế hoạch này đã được trừ khỏi nhu cầu còn lại.' : '')
+                + (!data.lines.length ? '<br><span style="color:#dc2626">Nhu cầu của kế hoạch sản xuất này đã được lập đủ.</span>' : '')
                 + (data.missing.length ? '<br><span style="color:#dc2626">Chưa có định mức cho: ' + data.missing.map(esc).join(', ') + ' (không tính được nguyên liệu cho thành phẩm này).</span>' : '');
             // dòng thêm tay trùng nguyên liệu theo định mức thì gộp vào dòng tự động (giữ số lượng, ghi chú đã nhập)
             const autoCodes = new Set(data.lines.map(l => l.MaHang));
@@ -189,7 +204,7 @@ $khsx = $plan['MaKHSX'] ?? '';
         } catch (e) { box.textContent = 'Không tải được dữ liệu. Vui lòng thử lại.'; }
     }
 
-    document.getElementById('add-line').addEventListener('click', () => addManual());
+    document.getElementById('add-line').addEventListener('click', () => { dirty = true; addManual(); });
     khsxSel.addEventListener('change', () => loadSource(null));
 
     // Khởi tạo: khi sửa, dựng lại các dòng đã lưu rồi đồng bộ nhu cầu mới nhất
@@ -203,6 +218,12 @@ $khsx = $plan['MaKHSX'] ?? '';
     } else {
         box.textContent = 'Chọn kế hoạch sản xuất để hệ thống tính nhu cầu nguyên liệu.';
     }
+
+    const formEl = document.getElementById('plan-form');
+    ['input', 'change'].forEach(ev => formEl.addEventListener(ev, () => { dirty = true; }));
+    document.getElementById('cancel-btn').addEventListener('click', function (e) {
+        if (dirty && !confirm('Bạn có thông tin chưa lưu. Hủy thao tác?')) e.preventDefault();
+    });
 
     document.getElementById('plan-form').addEventListener('submit', function (e) {
         const codes = [...tbody.querySelectorAll('[name="code[]"]')].map(s => s.value).filter(Boolean);
