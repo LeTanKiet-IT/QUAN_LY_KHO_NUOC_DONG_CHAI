@@ -1257,6 +1257,57 @@ INSERT IGNORE INTO don_dat_hang (MaDonHang, NgayDat, MaKeHoach, MaNCC, NgayDuKie
 INSERT IGNORE INTO chi_tiet_don_dat_hang (MaDonHang, MaHang, SoLuongDat, GhiChu) VALUES
 ('DH261205001', 'NL001', 300.00, NULL);
 
+-- =====================================================
+-- FR08 - PHE DUYET KE HOACH NGUYEN LIEU
+-- FR10 - XUAT FILE BAO CAO (EXCEL / PDF)
+-- Tran Gia Bao - Nhom Dom Dom
+-- Migration bo sung, khong xoa du lieu cu. Chay lai nhieu lan van an toan.
+-- Can MariaDB (XAMPP) vi dung ADD COLUMN IF NOT EXISTS.
+-- =====================================================
+
+SET NAMES utf8mb4;
+
+-- 1. FR08: luu nguoi xu ly va thoi diem xu ly quyet dinh cua Ban giam doc
+ALTER TABLE ke_hoach_nguyen_lieu
+    ADD COLUMN IF NOT EXISTS MaNguoiXuLy VARCHAR(20) NULL
+        COMMENT 'Nguoi (Ban giam doc) xu ly quyet dinh phe duyet gan nhat',
+    ADD COLUMN IF NOT EXISTS NgayXuLy DATETIME NULL
+        COMMENT 'Thoi diem xu ly quyet dinh phe duyet gan nhat';
+
+-- 2. FR10: lich su xuat bao cao
+CREATE TABLE IF NOT EXISTS lich_su_xuat_bao_cao (
+    MaXuat      VARCHAR(30)  NOT NULL PRIMARY KEY,
+    ThoiGian    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    MaTaiKhoan  VARCHAR(20)  NOT NULL,
+    LoaiBaoCao  ENUM('TON_KHO','NHAP_KHO','XUAT_KHO') NOT NULL,
+    MaKho       VARCHAR(20)  NULL COMMENT 'NULL = tat ca kho',
+    TuNgay      DATE         NOT NULL,
+    DenNgay     DATE         NOT NULL,
+    DinhDang    ENUM('EXCEL','PDF') NOT NULL,
+    TenTep      VARCHAR(150) NOT NULL COMMENT 'Ten tep tai ve',
+    TepLuuTru   VARCHAR(100) NOT NULL COMMENT 'Ten tep luu trong storage/reports',
+    SoDong      INT UNSIGNED NOT NULL DEFAULT 0,
+    KEY idx_lsxbc_user (MaTaiKhoan, ThoiGian),
+    CONSTRAINT fk_lsxbc_user FOREIGN KEY (MaTaiKhoan) REFERENCES tai_khoan(MaTaiKhoan),
+    CONSTRAINT fk_lsxbc_kho  FOREIGN KEY (MaKho)      REFERENCES kho(MaKho)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3. QUYEN VA VAI TRO BAN GIAM DOC
+INSERT IGNORE INTO quyen (MaQuyen, TenQuyen, MoTa) VALUES
+('KEHOACH_PHEDUYET', 'Phê duyệt kế hoạch nguyên liệu', 'Phê duyệt, yêu cầu chỉnh sửa hoặc từ chối kế hoạch nguyên liệu'),
+('BAOCAO_XUAT',      'Xuất file báo cáo',              'Xem trước và xuất báo cáo tồn kho, nhập kho, xuất kho ra Excel hoặc PDF');
+
+INSERT IGNORE INTO vai_tro (MaVaiTro, TenVaiTro, MoTa, TrangThai) VALUES
+('BGD', 'Ban giám đốc', 'Phê duyệt kế hoạch nguyên liệu và xuất báo cáo', 'ACTIVE');
+
+INSERT IGNORE INTO vai_tro_quyen (MaVaiTro, MaQuyen) VALUES
+('ADMIN', 'KEHOACH_PHEDUYET'),
+('ADMIN', 'BAOCAO_XUAT'),
+('BGD',   'KEHOACH_PHEDUYET'),
+('BGD',   'BAOCAO_XUAT'),
+('BGD',   'KEHOACH_XEM'),
+('BGD',   'TONKHO_XEM');
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

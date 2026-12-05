@@ -143,6 +143,17 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
         <?= !$hasPermission('DONHANG_QUANLY') ? 'data-denied="true"' : '' ?>>
         <span class="ico">▤</span><span class="nav-text">Quản lý đơn hàng</span>
     </a>
+        <!-- FR08 - Phê duyệt kế hoạch nguyên liệu -->
+    <a class="nav-link <?= str_contains($path, '/approvals') ? 'active' : '' ?>" href="<?= BASE_URL ?>/approvals"
+        <?= !$hasPermission('KEHOACH_PHEDUYET') ? 'data-denied="true"' : '' ?>>
+        <span class="ico">▤</span><span class="nav-text">Phê duyệt kế hoạch</span>
+    </a>
+
+    <!-- FR10 - Xuất file báo cáo -->
+    <a class="nav-link <?= str_contains($path, '/reports') ? 'active' : '' ?>" href="<?= BASE_URL ?>/reports"
+        <?= !$hasPermission('BAOCAO_XUAT') ? 'data-denied="true"' : '' ?>>
+        <span class="ico">▤</span><span class="nav-text">Xuất file báo cáo</span>
+    </a>
         <!-- Lập biên bản kiểm kê -->
         <a
             class="nav-link <?= str_contains($path, 'inventory-counts') ? 'active' : '' ?>"

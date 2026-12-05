@@ -191,7 +191,17 @@ $routes = [
 'GET /orders/detail'     => [OrderController::class, 'detail'],
 'GET /orders/plan-lines' => [OrderController::class, 'planLines'],
 'POST /orders/save'      => [OrderController::class, 'save'],
+// FR08 - Phe duyet ke hoach nguyen lieu - Gia Bao
+'GET /approvals'         => [ApprovalController::class, 'index'],
+'GET /approvals/detail'  => [ApprovalController::class, 'detail'],
+'POST /approvals/decide' => [ApprovalController::class, 'decide'],
+
+// FR10 - Xuat file bao cao - Gia Bao
+'GET /reports'           => [ReportController::class, 'index'],
+'POST /reports/export'   => [ReportController::class, 'export'],
+'GET /reports/download'  => [ReportController::class, 'download'],
 ];
+
 
 
 
