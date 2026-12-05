@@ -160,14 +160,27 @@ class ImportController extends BaseController
 
             $sourceId = trim($_GET['source'] ?? '');
             $details = [];
+            $approvedLots = [];
 
-            if ($sourceId !== '') {
-                foreach ($sources as $source) {
-                    if ($source['MaChungTu'] === $sourceId) {
-                        $details = $model->getSourceDetails($sourceId);
-                        break;
-                    }
+            $sourceIsEligible = false;
+            foreach ($sources as $source) {
+                if ((string)$source['MaChungTu'] === $sourceId) {
+                    $sourceIsEligible = true;
+                    break;
                 }
+            }
+
+            if ($sourceId !== '' && $sourceIsEligible) {
+                if ($type === 'NGUYEN_LIEU') {
+                    // View render dùng $details; gán lô đạt vào đúng biến này.
+                    $approvedLots = $model->getQualifiedMaterialLots($sourceId);
+                    $details = $approvedLots;
+                } else {
+                    // Luồng thành phẩm giữ nguyên chi tiết chứng từ nguồn.
+                    $details = $model->getSourceDetails($sourceId);
+                }
+            } else {
+                $sourceId = '';
             }
 
             $title = 'Lập phiếu nhập kho';
@@ -179,7 +192,8 @@ class ImportController extends BaseController
                 'sources',
                 'sourceId',
                 'details',
-                'locations'
+                'locations',
+                'approvedLots'
             ));
         } catch (Throwable $e) {
             error_log($e->getMessage());
@@ -226,9 +240,9 @@ class ImportController extends BaseController
         $quantities = $_POST['quantities'] ?? [];
         $locations = $_POST['locations'] ?? [];
 
-        if (!is_array($locations)) {
+        if (!is_array($quantities) || !is_array($locations)) {
             http_response_code(400);
-            exit('Dữ liệu vị trí lưu trữ không hợp lệ.');
+            exit('Dữ liệu số lượng hoặc vị trí lưu trữ không hợp lệ.');
         }
 
         $user = Auth::user();

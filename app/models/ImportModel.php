@@ -59,48 +59,43 @@ class ImportModel
      */
     public function getEligibleSources(string $type): array
     {
-        if (!in_array(
-            $type,
-            ['NGUYEN_LIEU', 'THANH_PHAM'],
-            true
-        )) {
+        if (!in_array($type, ['NGUYEN_LIEU', 'THANH_PHAM'], true)) {
             return [];
         }
 
+        if ($type === 'NGUYEN_LIEU') {
+            // Eligibility is per lot: do not require the document-level
+            // KetQuaKiemDinh='DAT', since a document may contain pass/fail lots.
+            $sql = "
+                SELECT c.MaChungTu, c.LoaiNhap, c.NgayChungTu,
+                       COUNT(DISTINCT l.MaLo) AS SoMatHang
+                FROM chung_tu_nguon c
+                INNER JOIN phieu_nhap_kho p ON p.MaChungTu = c.MaChungTu
+                INNER JOIN lo_hang l ON l.MaPhieuNhap = p.MaPhieuNhap
+                INNER JOIN hang_hoa h ON h.MaHang = l.MaHang
+                WHERE c.LoaiNhap = 'NGUYEN_LIEU'
+                  AND c.TrangThai = 'DA_DUYET'
+                  AND l.TrangThai = 'DA_KIEM_DINH'
+                  AND l.SoLuongNhap > l.SoLuongDaNhapKho
+                GROUP BY c.MaChungTu, c.LoaiNhap, c.NgayChungTu
+                ORDER BY c.NgayChungTu DESC, c.MaChungTu
+            ";
+            return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        // Thành phẩm: giữ nguyên workflow theo chi tiết chứng từ đã hoàn thành.
         $sql = "
-            SELECT
-                c.MaChungTu,
-                c.LoaiNhap,
-                c.NgayChungTu,
-                COUNT(ct.MaChiTiet) AS SoMatHang
+            SELECT c.MaChungTu, c.LoaiNhap, c.NgayChungTu,
+                   COUNT(ct.MaChiTiet) AS SoMatHang
             FROM chung_tu_nguon c
-            INNER JOIN chi_tiet_chung_tu_nguon ct
-                ON ct.MaChungTu = c.MaChungTu
-            WHERE c.LoaiNhap = ?
-              AND (
-                    (
-                        c.LoaiNhap = 'NGUYEN_LIEU'
-                        AND c.TrangThai = 'DA_DUYET'
-                        AND c.KetQuaKiemDinh = 'DAT'
-                    )
-                    OR
-                    (
-                        c.LoaiNhap = 'THANH_PHAM'
-                        AND c.TrangThai = 'HOAN_THANH'
-                    )
-              )
+            INNER JOIN chi_tiet_chung_tu_nguon ct ON ct.MaChungTu = c.MaChungTu
+            WHERE c.LoaiNhap = 'THANH_PHAM'
+              AND c.TrangThai = 'HOAN_THANH'
               AND ct.SoLuong > ct.SoLuongDaNhap
-            GROUP BY
-                c.MaChungTu,
-                c.LoaiNhap,
-                c.NgayChungTu
+            GROUP BY c.MaChungTu, c.LoaiNhap, c.NgayChungTu
             ORDER BY c.NgayChungTu DESC
         ";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([$type]);
-
-        return $stmt->fetchAll();
+        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
@@ -155,7 +150,160 @@ class ImportModel
  * [
  *     MaChiTietNguon => SoLuongThucNhan
  * ]/** Lưu phiếu nhập kho. */
+/**
+ * Lưu phiếu nhập. Dữ liệu nguyên liệu được gửi theo MaLo;
+ * dữ liệu thành phẩm vẫn gửi theo MaChiTietNguon như luồng cũ.
+ */
 public function saveImport(
+    string $sourceId,
+    string $warehouseId,
+    string $userId,
+    array $quantities,
+    array $locations
+): string {
+    $keys = array_map('strval', array_keys($quantities));
+    $isLotPayload = !empty($keys) && count(array_filter(
+        $keys,
+        static fn($key) => str_starts_with($key, 'LO')
+    )) === count($keys);
+
+    if ($isLotPayload) {
+        return $this->saveRawMaterialLotImport(
+            $sourceId, $warehouseId, $userId, $quantities, $locations
+        );
+    }
+
+    return $this->saveFinishedOrSourceImport(
+        $sourceId, $warehouseId, $userId, $quantities, $locations
+    );
+}
+
+/** Nhập một phần/multiple lần từ các lô nguyên liệu đã kiểm định đạt. */
+private function saveRawMaterialLotImport(
+    string $sourceId,
+    string $warehouseId,
+    string $userId,
+    array $quantities,
+    array $locations
+): string {
+    if ($sourceId === '' || $warehouseId === '' || empty($quantities)) {
+        throw new InvalidArgumentException('Vui lòng chọn chứng từ nguồn, kho và số lượng lô.');
+    }
+
+    $this->db->beginTransaction();
+    try {
+        $stmt = $this->db->prepare("SELECT MaChungTu, LoaiNhap, TrangThai, KetQuaKiemDinh
+            FROM chung_tu_nguon WHERE MaChungTu = ? FOR UPDATE");
+        $stmt->execute([$sourceId]);
+        $source = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$source || $source['LoaiNhap'] !== 'NGUYEN_LIEU'
+            || $source['TrangThai'] !== 'DA_DUYET') {
+            throw new RuntimeException('Chứng từ nguồn nguyên liệu chưa đủ điều kiện nhập.');
+        }
+
+        $stmt = $this->db->prepare("SELECT MaKho, SucChua FROM kho
+            WHERE MaKho = ? AND TrangThai = 'ACTIVE' FOR UPDATE");
+        $stmt->execute([$warehouseId]);
+        $warehouse = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$warehouse) throw new RuntimeException('Kho không tồn tại hoặc đã bị khóa.');
+
+        $stmt = $this->db->prepare("SELECT MaTaiKhoan FROM tai_khoan
+            WHERE MaTaiKhoan = ? AND TrangThai = 'ACTIVE'");
+        $stmt->execute([$userId]);
+        if (!$stmt->fetch()) throw new RuntimeException('Tài khoản lập phiếu không hợp lệ.');
+
+        $items = [];
+        $total = 0.0;
+        foreach ($quantities as $lotId => $rawQty) {
+            $lotId = (string)$lotId;
+            if ($rawQty === '' || $rawQty === null) continue;
+            if (!is_numeric($rawQty) || (float)$rawQty <= 0) {
+                throw new RuntimeException('Số lượng nhập của mỗi lô phải lớn hơn 0.');
+            }
+            $qty = round((float)$rawQty, 2);
+            $stmt = $this->db->prepare("SELECT l.MaLo,l.MaHang,l.MaPhieuNhap,l.SoLuongNhap,
+                    l.SoLuongDaNhapKho,l.TrangThai,h.TenHang,h.LoaiHang,h.TrangThai AS TrangThaiHang,
+                    origin.MaChungTu AS ChungTuGoc,
+                    (SELECT c0.MaChiTietNguon FROM chi_tiet_phieu_nhap c0
+                     WHERE c0.MaPhieuNhap=l.MaPhieuNhap AND c0.MaHang=l.MaHang
+                       AND c0.MaChiTietNguon IS NOT NULL ORDER BY c0.MaChiTietNhap LIMIT 1) AS MaChiTietNguon
+                FROM lo_hang l JOIN hang_hoa h ON h.MaHang=l.MaHang
+                LEFT JOIN phieu_nhap_kho origin ON origin.MaPhieuNhap=l.MaPhieuNhap
+                WHERE l.MaLo=? FOR UPDATE");
+            $stmt->execute([$lotId]);
+            $lot = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$lot) throw new RuntimeException("Không tìm thấy lô {$lotId}.");
+            if ($lot['LoaiHang'] !== 'NGUYEN_LIEU' || $lot['TrangThaiHang'] !== 'ACTIVE'
+                || $lot['TrangThai'] !== 'DA_KIEM_DINH') {
+                throw new RuntimeException("Lô {$lotId} không phải nguyên liệu đạt kiểm định.");
+            }
+            if ($lot['ChungTuGoc'] !== $sourceId) {
+                throw new RuntimeException("Lô {$lotId} không thuộc chứng từ nguồn đang chọn.");
+            }
+            $remaining = (float)$lot['SoLuongNhap'] - (float)$lot['SoLuongDaNhapKho'];
+            if ($remaining <= 0 || $qty > $remaining + 0.00001) {
+                throw new RuntimeException("Số lượng nhập lô {$lotId} vượt lượng còn được nhập ({$remaining}).");
+            }
+            $locationId = trim((string)($locations[$lotId] ?? ''));
+            if ($locationId === '') throw new RuntimeException("Vui lòng chọn vị trí cho lô {$lotId}.");
+            $stmt = $this->db->prepare("SELECT MaViTri FROM vi_tri_kho
+                WHERE MaViTri=? AND MaKho=? AND TrangThai='ACTIVE'");
+            $stmt->execute([$locationId,$warehouseId]);
+            if (!$stmt->fetch()) throw new RuntimeException('Vị trí không hợp lệ hoặc không thuộc kho tiếp nhận.');
+            if (empty($lot['MaChiTietNguon'])) {
+                throw new RuntimeException("Không xác định được chi tiết chứng từ nguồn của lô {$lotId}; cần bổ sung truy vết trước khi nhập.");
+            }
+            $items[] = ['lotId'=>$lotId,'maHang'=>$lot['MaHang'],'detailId'=>$lot['MaChiTietNguon'],
+                'quantity'=>$qty,'locationId'=>$locationId];
+            $total += $qty;
+        }
+        if (!$items) throw new RuntimeException('Bạn chưa nhập số lượng lô.');
+
+        $stmt = $this->db->prepare("SELECT COALESCE(SUM(SoLuongTon),0) FROM ton_kho WHERE MaKho=?");
+        $stmt->execute([$warehouseId]);
+        if ((float)$stmt->fetchColumn() + $total > (float)$warehouse['SucChua']) {
+            throw new RuntimeException('Kho không đủ sức chứa cho số lượng nhập này.');
+        }
+
+        $importId = 'PN'.date('YmdHis').strtoupper(bin2hex(random_bytes(3)));
+        $stmt = $this->db->prepare("INSERT INTO phieu_nhap_kho
+            (MaPhieuNhap,LoaiNhap,MaChungTu,MaKho,MaNguoiLap,TrangThai)
+            VALUES (?, 'NGUYEN_LIEU', ?, ?, ?, 'DA_NHAP')");
+        $stmt->execute([$importId,$sourceId,$warehouseId,$userId]);
+
+        foreach ($items as $item) {
+            $stmt = $this->db->prepare("INSERT INTO chi_tiet_phieu_nhap
+                (MaPhieuNhap,MaHang,MaChiTietNguon,MaLo,SoLuong,MaViTri)
+                VALUES (?,?,?,?,?,?)");
+            $stmt->execute([$importId,$item['maHang'],$item['detailId'],$item['lotId'],
+                $item['quantity'],$item['locationId']]);
+
+            $stmt = $this->db->prepare("UPDATE lo_hang SET SoLuongDaNhapKho=SoLuongDaNhapKho+?
+                WHERE MaLo=? AND SoLuongDaNhapKho+? <= SoLuongNhap");
+            $stmt->execute([$item['quantity'],$item['lotId'],$item['quantity']]);
+            if ($stmt->rowCount() !== 1) throw new RuntimeException('Không thể cập nhật lượng đã nhập của lô '.$item['lotId']);
+
+            $stmt = $this->db->prepare("INSERT INTO ton_kho (MaKho,MaHang,SoLuongTon) VALUES (?,?,?)
+                ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon)");
+            $stmt->execute([$warehouseId,$item['maHang'],$item['quantity']]);
+            $stmt = $this->db->prepare("INSERT INTO ton_kho_vi_tri (MaKho,MaViTri,MaHang,SoLuongTon)
+                VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon)");
+            $stmt->execute([$warehouseId,$item['locationId'],$item['maHang'],$item['quantity']]);
+        }
+
+        $stmt = $this->db->prepare("INSERT INTO lich_su_thao_tac
+            (MaTaiKhoan,HanhDong,DoiTuong,MaDoiTuong,NoiDung) VALUES (?,?,?,?,?)");
+        $stmt->execute([$userId,'LAP_PHIEU_NHAP','phieu_nhap_kho',$importId,
+            'Nhập nguyên liệu theo lô từ chứng từ '.$sourceId]);
+        $this->db->commit();
+        return $importId;
+    } catch (Throwable $e) {
+        if ($this->db->inTransaction()) $this->db->rollBack();
+        throw $e;
+    }
+}
+
+private function saveFinishedOrSourceImport(
     string $sourceId,
     string $warehouseId,
     string $userId,
@@ -506,6 +654,7 @@ public function getImportDetails(string $importId): array
             h.DonViTinh,
             ctpn.SoLuong,
             ctpn.MaChiTietNguon,
+            ctpn.MaLo,
             ctpn.MaViTri,
             vk.TenViTri,
             vk.Ke,
@@ -634,4 +783,29 @@ public function getFilteredImportHistory(array $filters = []): array
 
         return $row ?: null;
     }
+    public function getQualifiedMaterialLots(string $sourceId): array
+    {
+        $sourceId = trim($sourceId);
+        if ($sourceId === '') return [];
+
+        $sql = "
+            SELECT l.MaLo, l.MaHang, h.TenHang, h.DonViTinh,
+                   l.MaPhieuNhap, l.SoLuongNhap, l.SoLuongDaNhapKho,
+                   (l.SoLuongNhap - l.SoLuongDaNhapKho) AS SoLuongCon,
+                   l.SoLuongDaXuat, l.TrangThai, l.HanSuDung, l.NgayKiemDinh
+            FROM lo_hang l
+            INNER JOIN hang_hoa h ON h.MaHang = l.MaHang
+            INNER JOIN phieu_nhap_kho p ON p.MaPhieuNhap = l.MaPhieuNhap
+            INNER JOIN chung_tu_nguon c ON c.MaChungTu = p.MaChungTu
+            WHERE p.MaChungTu = ?
+              AND c.LoaiNhap = 'NGUYEN_LIEU'
+              AND c.TrangThai = 'DA_DUYET'
+              AND l.TrangThai = 'DA_KIEM_DINH'
+              AND l.SoLuongNhap > l.SoLuongDaNhapKho
+            ORDER BY l.NgayKiemDinh ASC, l.MaLo ASC
+        ";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$sourceId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+}

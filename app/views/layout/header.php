@@ -153,7 +153,22 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
             <span class="nav-text">Lập biên bản kiểm kê</span>
 
         </a>
-
+        <!--Kiểm định -->
+        <a class="nav-link"
+        href="<?= BASE_URL ?>/inspection">
+            <span class="ico">▤</span>
+            <span class="nav-text">Xem danh sách lô hàng chờ kiểm định</span>
+        </a>
+        <a class="nav-link"
+        href="<?= BASE_URL ?>/inspection?mode=entry" class="nav-link">
+            <span class="ico">▤</span>
+            <span class="nav-text">Nhập kết quả kiểm định</span>
+        </a>
+        <!-- Quản lí nguyên liệu -->
+        <a href="<?= BASE_URL ?>/materials" class="nav-link">
+            <span class="ico">▤</span>
+            <span class="nav-text">Quản lí nguyên liệu </span>
+        </a>
         <!-- Đăng xuất -->
         <div class="sidebar-bottom">
 
@@ -179,11 +194,9 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
 
         <!-- Thông báo -->
         <?php if ($f): ?>
-
-            <div class="flash <?= htmlspecialchars($f['type']) ?>">
-                <?= htmlspecialchars($f['text']) ?>
+            <div class="flash <?= htmlspecialchars($f['type'] ?? 'info', ENT_QUOTES, 'UTF-8') ?>">
+                <?= htmlspecialchars($f['message'] ?? $f['text'] ?? '', ENT_QUOTES, 'UTF-8') ?>
             </div>
-
         <?php endif; ?>
 
 </body>

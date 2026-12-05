@@ -129,10 +129,41 @@ $routes = [
     ],
     'GET /imports/detail' => [ImportController::class, 'detail'],
 
-    // FR17 - Lap phieu xuat kho - My Oanh
+    // FR17 - Lập phiếu xuất kho
     'GET /exports' => [
         ExportController::class,
         'index'
+    ],
+
+    'POST /exports/save' => [
+        ExportController::class,
+        'save'
+    ],
+
+    'GET /exports/detail' => [
+        ExportController::class,
+        'detail'
+    ],
+
+    // Quản lý nguyên liệu - chỉ giao diện
+    'GET /materials' => [
+        MaterialsController::class,
+        'index'
+    ],
+    // Kiểm định lô hàng
+    'GET /inspection' => [
+        InspectionController::class,
+        'index'
+    ],
+
+    'GET /inspection/detail' => [
+        InspectionController::class,
+        'detail'
+    ],
+
+    'POST /inspection/save' => [
+        InspectionController::class,
+        'save'
     ],
     'POST /exports/save'   => [ExportController::class, 'save'],
     'GET /exports/detail' => [ExportController::class, 'detail'],
@@ -177,5 +208,8 @@ if (!isset($routes[$key])) {
 // Lấy controller và phương thức cần thực thi
 [$c, $m] = $routes[$key];
 
+
+
 // Khởi tạo controller và gọi phương thức
+
 (new $c())->$m();

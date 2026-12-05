@@ -209,12 +209,22 @@ $canImportFinished = $isAdmin || in_array(
                 <table>
                     <thead>
                         <tr>
+                            <?php if ($type === 'NGUYEN_LIEU'): ?>
+                            <th>Mã lô</th>
+                            <th>Mã hàng</th>
+                            <th>Tên nguyên liệu</th>
+                            <th>Đơn vị</th>
+                            <th>Số lượng lô</th>
+                            <th>Đã nhập kho</th>
+                            <th>Còn được nhập</th>
+                            <?php else: ?>
                             <th>Mã hàng</th>
                             <th>Tên hàng</th>
                             <th>Đơn vị</th>
                             <th>Số lượng chứng từ</th>
                             <th>Đã nhập</th>
                             <th>Còn được nhập</th>
+                            <?php endif; ?>
                             <th>Vị trí lưu trữ</th>
                             <th>Số lượng thực nhận</th>
                         </tr>
@@ -224,8 +234,14 @@ $canImportFinished = $isAdmin || in_array(
     <?php if (empty($details)): ?>
 
         <tr>
-            <td colspan="8" style="text-align:center">
-                Chọn chứng từ rồi nhấn “Xem hàng hóa”.
+            <td colspan="<?= $type === 'NGUYEN_LIEU' ? 9 : 8 ?>" style="text-align:center">
+                <?php if (empty($sourceId)): ?>
+                    Chọn chứng từ nguồn rồi nhấn “Xem hàng hóa”.
+                <?php elseif ($type === 'NGUYEN_LIEU'): ?>
+                    Chứng từ này hiện không có lô nguyên liệu đạt kiểm định còn số lượng được nhập.
+                <?php else: ?>
+                    Chứng từ này không còn chi tiết thành phẩm đủ điều kiện nhập.
+                <?php endif; ?>
             </td>
         </tr>
 
@@ -233,74 +249,36 @@ $canImportFinished = $isAdmin || in_array(
 
         <?php foreach ($details as $item): ?>
             <?php
-                $maHang = (string)$item['MaHang'];
-                $maChiTiet = (string)$item['MaChiTiet'];
-                $soLuongConLai = (float)$item['SoLuongConLai'];
-
-                $expectedWarehouse = ($type === 'NGUYEN_LIEU')
-                    ? 'KHO01'
-                    : 'KHO02';
+                $isRaw = ($type === 'NGUYEN_LIEU');
+                $rowKey = $isRaw
+                    ? (string)($item['MaLo'] ?? '')
+                    : (string)($item['MaChiTiet'] ?? '');
+                $soLuongConLai = (float)($item['SoLuongConLai'] ?? $item['SoLuongCon'] ?? 0);
+                $qtyTotal = (float)($item['SoLuongNhap'] ?? $item['SoLuong'] ?? 0);
+                $qtyReceived = (float)($item['SoLuongDaNhapKho'] ?? $item['SoLuongDaNhap'] ?? 0);
             ?>
-
             <tr>
-                <!-- Mã hàng -->
+                <?php if ($isRaw): ?>
+                    <td><?= htmlspecialchars($rowKey, ENT_QUOTES, 'UTF-8') ?></td>
+                <?php endif; ?>
+                <td><?= htmlspecialchars((string)($item['MaHang'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                <td><?= htmlspecialchars((string)($item['TenHang'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                <td><?= htmlspecialchars((string)($item['DonViTinh'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                <td><?= number_format($qtyTotal, 2) ?></td>
+                <td><?= number_format($qtyReceived, 2) ?></td>
+                <td><?= number_format($soLuongConLai, 2) ?></td>
                 <td>
-                    <?= htmlspecialchars($maHang, ENT_QUOTES, 'UTF-8') ?>
-                </td>
-
-                <!-- Tên hàng -->
-                <td>
-                    <?= htmlspecialchars(
-                        $item['TenHang'],
-                        ENT_QUOTES,
-                        'UTF-8'
-                    ) ?>
-                </td>
-
-                <!-- Đơn vị -->
-                <td>
-                    <?= htmlspecialchars(
-                        $item['DonViTinh'],
-                        ENT_QUOTES,
-                        'UTF-8'
-                    ) ?>
-                </td>
-
-                <!-- Số lượng chứng từ -->
-                <td>
-                    <?= number_format((float)$item['SoLuong'], 2) ?>
-                </td>
-
-                <!-- Đã nhập -->
-                <td>
-                    <?= number_format(
-                        (float)$item['SoLuongDaNhap'],
-                        2
-                    ) ?>
-                </td>
-
-                <!-- Còn được nhập -->
-                <td>
-                    <?= number_format($soLuongConLai, 2) ?>
-                </td>
-
-                <!-- Vị trí lưu trữ -->
-                <td>
-                    <select
-                        class="form-control location-select"
-                        name="locations[<?= htmlspecialchars($maChiTiet, ENT_QUOTES, 'UTF-8') ?>]"
-                        required
-                    >
+                    <select class="form-control location-select"
+                            name="locations[<?= htmlspecialchars($rowKey, ENT_QUOTES, 'UTF-8') ?>]" required>
                         <option value="">-- Chọn vị trí --</option>
                         <?php foreach ($locations as $location): ?>
-                            <option
-                                value="<?= htmlspecialchars($location['MaViTri'], ENT_QUOTES, 'UTF-8') ?>"
-                                data-warehouse="<?= htmlspecialchars($location['MaKho'], ENT_QUOTES, 'UTF-8') ?>"
-                            >
+                            <option value="<?= htmlspecialchars($location['MaViTri'], ENT_QUOTES, 'UTF-8') ?>"
+                                    data-warehouse="<?= htmlspecialchars($location['MaKho'], ENT_QUOTES, 'UTF-8') ?>">
                                 <?= htmlspecialchars($location['TenViTri'], ENT_QUOTES, 'UTF-8') ?>
                                 (<?= htmlspecialchars($location['Ke'], ENT_QUOTES, 'UTF-8') ?> - <?= htmlspecialchars($location['Tang'], ENT_QUOTES, 'UTF-8') ?>)
                             </option>
                         <?php endforeach; ?>
+
                     </select>
                 </td>
 
@@ -309,7 +287,7 @@ $canImportFinished = $isAdmin || in_array(
                     <input
                         type="number"
                         name="quantities[<?= htmlspecialchars(
-                            $maChiTiet,
+                            $rowKey,
                             ENT_QUOTES,
                             'UTF-8'
                         ) ?>]"
