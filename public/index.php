@@ -150,7 +150,16 @@ $routes = [
     'GET /inventory-counts/detail' => [InventoryCountController::class, 'detail'],
     'POST /inventory-counts/save' => [InventoryCountController::class, 'save'],
     'POST /inventory-counts/cancel' => [InventoryCountController::class, 'cancel'],
+    // FR12 - Tra cuu ton kho - Gia Bao
+'GET /stock' => [StockController::class, 'index'],
 
+// FR13 - Quan ly don dat hang - Gia Bao
+'GET /orders'            => [OrderController::class, 'index'],
+'GET /orders/create'     => [OrderController::class, 'create'],
+'GET /orders/edit'       => [OrderController::class, 'edit'],
+'GET /orders/detail'     => [OrderController::class, 'detail'],
+'GET /orders/plan-lines' => [OrderController::class, 'planLines'],
+'POST /orders/save'      => [OrderController::class, 'save'],
 ];
 
 

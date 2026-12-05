@@ -132,7 +132,17 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
         </a>
 
         
+    <!-- Tra cứu tồn kho -->
+    <a class="nav-link <?= str_contains($path, '/stock') ? 'active' : '' ?>" href="<?= BASE_URL ?>/stock"
+        <?= !$hasPermission('TONKHO_XEM') ? 'data-denied="true"' : '' ?>>
+    <span class="ico">▤</span><span class="nav-text">Tra cứu tồn kho</span>
+    </a>
 
+    <!-- Quản lý đơn hàng -->
+    <a class="nav-link <?= str_contains($path, '/orders') ? 'active' : '' ?>" href="<?= BASE_URL ?>/orders"
+        <?= !$hasPermission('DONHANG_QUANLY') ? 'data-denied="true"' : '' ?>>
+        <span class="ico">▤</span><span class="nav-text">Quản lý đơn hàng</span>
+    </a>
         <!-- Lập biên bản kiểm kê -->
         <a
             class="nav-link <?= str_contains($path, 'inventory-counts') ? 'active' : '' ?>"
