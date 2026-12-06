@@ -191,6 +191,10 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
             <span class="ico">▤</span>
             <span class="nav-text">Quản lí nguyên liệu </span>
         </a>
+        <a href="<?= BASE_URL ?>/finished-goods" class="nav-link <?= str_contains($path, '/finished-goods') ? 'active' : '' ?>">
+            <span class="ico">▤</span>
+            <span class="nav-text">Quản lý thành phẩm</span>
+        </a>
         <!-- Đăng xuất -->
         <div class="sidebar-bottom">
 

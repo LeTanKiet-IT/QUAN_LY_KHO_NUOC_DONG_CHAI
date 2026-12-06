@@ -57,6 +57,15 @@
             </div>
 
             <div class="field">
+                <label for="source">Nguồn hàng lỗi / trả về</label>
+                <select class="select" id="source" name="source">
+                    <option value="">Tất cả nguồn</option>
+                    <option value="NHA_CUNG_CAP" <?= $source === 'NHA_CUNG_CAP' ? 'selected' : '' ?>>Nhà cung cấp</option>
+                    <option value="KHACH_HANG" <?= $source === 'KHACH_HANG' ? 'selected' : '' ?>>Khách hàng</option>
+                </select>
+            </div>
+
+            <div class="field">
                 <label for="status">Trạng thái</label>
 
                 <select class="select" id="status" name="status">
@@ -99,6 +108,8 @@
                     <tr>
                         <th>Mã phiếu</th>
                         <th>Ngày lập</th>
+                        <th>Nguồn trả về</th>
+                        <th>Đối tác</th>
                         <th>Loại hàng</th>
                         <th>Mã hàng / Tên hàng</th>
                         <th>Số lượng</th>
@@ -114,7 +125,7 @@
                     <?php if (empty($items)): ?>
                         <tr>
                             <td
-                                colspan="9"
+                                colspan="11"
                                 style="text-align: center; padding: 35px;"
                             >
                                 Chưa có phiếu phù hợp.
@@ -145,6 +156,7 @@
                         ];
 
                         $currentStatus = $it['TrangThai'];
+                        $sourceLabels = ['NHA_CUNG_CAP' => 'Nhà cung cấp', 'KHACH_HANG' => 'Khách hàng'];
                         ?>
 
                         <tr>
@@ -166,6 +178,8 @@
                                 ) ?>
                             </td>
 
+                            <td><?= htmlspecialchars($sourceLabels[$it['NguonTraVe'] ?? ''] ?? 'Chưa phân loại', ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars($it['NhaCungCap'] ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
                             <td>
                                 <?= $it['LoaiHang'] === 'NGUYEN_LIEU'
                                     ? 'Nguyên liệu'
@@ -282,6 +296,12 @@
                             </td>
 
                             <td>
+                                <?php if ($it['TrangThai'] !== 'DA_XU_LY' && $it['TrangThai'] !== 'TU_CHOI' && !empty($it['MaLo'])): ?>
+                                <form method="post" action="<?=BASE_URL?>/defects/process" onsubmit="return confirm('Xác nhận xử lý và trừ tồn kho?')" style="margin-bottom:6px">
+                                  <input type="hidden" name="id" value="<?=htmlspecialchars($it['MaPhieu'])?>">
+                                  <select class="select" name="warehouse" required><option value="">Chọn kho</option><?php foreach($warehouses as $wh): ?><option value="<?=htmlspecialchars($wh['MaKho'])?>"><?=htmlspecialchars($wh['MaKho'].' - '.$wh['TenKho'])?></option><?php endforeach; ?></select>
+                                  <button class="btn btn-primary btn-sm" type="submit">Xác nhận xử lý</button>
+                                </form><?php endif; ?>
                                 <div class="actions">
 
                                     <a
@@ -375,6 +395,14 @@
                 </div>
 
                 <div class="field">
+                    <label for="source-origin">Nguồn hàng lỗi / trả về *</label>
+                    <select class="select" id="source-origin" name="source" required>
+                        <option value="NHA_CUNG_CAP" <?= ($editing['NguonTraVe'] ?? 'NHA_CUNG_CAP') === 'NHA_CUNG_CAP' ? 'selected' : '' ?>>Nhà cung cấp</option>
+                        <option value="KHACH_HANG" <?= ($editing['NguonTraVe'] ?? '') === 'KHACH_HANG' ? 'selected' : '' ?>>Khách hàng</option>
+                    </select>
+                </div>
+
+                <div class="field">
                     <label for="product-type">Loại hàng *</label>
 
                     <select
@@ -403,6 +431,16 @@
                     </select>
                 </div>
 
+                <div class="field span2">
+                    <label for="lot">Lô hàng *</label>
+                    <select class="select" id="lot" name="lot" required>
+                        <option value="">Chọn lô đã nhập kho (lô 0 tồn bị khóa)</option>
+                        <?php foreach ($lots as $lot): ?>
+                        <option value="<?=htmlspecialchars($lot['MaLo'])?>" data-code="<?=htmlspecialchars($lot['MaHang'])?>" data-name="<?=htmlspecialchars($lot['TenHang'])?>" data-type="<?=htmlspecialchars($lot['LoaiHang'])?>" data-unit="<?=htmlspecialchars($lot['DonViTinh'])?>" <?=($editing['MaLo']??'')===$lot['MaLo']?'selected':''?> <?=((float)$lot['SoLuongConLai']<=0 && ($editing['MaLo']??'')!==$lot['MaLo'])?'disabled':''?>><?=htmlspecialchars($lot['MaLo'].' — '.$lot['MaHang'].' '.$lot['TenHang'].' — còn '.number_format((float)$lot['SoLuongConLai'],2).' '.$lot['DonViTinh'])?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
                 <div class="field">
                     <label for="code">Mã hàng *</label>
 
@@ -410,6 +448,7 @@
                         class="input"
                         id="code"
                         name="code"
+                        readonly
                         value="<?= htmlspecialchars(
                             $editing['MaHang'] ?? '',
                             ENT_QUOTES,
@@ -427,6 +466,7 @@
                         class="input"
                         id="product"
                         name="product"
+                        readonly
                         value="<?= htmlspecialchars(
                             $editing['TenHang'] ?? '',
                             ENT_QUOTES,
@@ -463,6 +503,7 @@
                         class="input"
                         id="unit"
                         name="unit"
+                        readonly
                         value="<?= htmlspecialchars(
                             $editing['DonViTinh'] ?? 'Cái',
                             ENT_QUOTES,
@@ -553,7 +594,7 @@
                 </div>
 
                 <div class="field span2">
-                    <label for="supplier">Nhà cung cấp</label>
+                    <label for="supplier">Tên nhà cung cấp / khách hàng *</label>
 
                     <input
                         class="input"
@@ -564,7 +605,7 @@
                             ENT_QUOTES,
                             'UTF-8'
                         ) ?>"
-                        placeholder="Bắt buộc nếu chọn trả nhà cung cấp"
+                        placeholder="Nhập tên đối tác gửi trả / nhận hàng lỗi" required
                     >
                 </div>
 

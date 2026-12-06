@@ -74,3 +74,16 @@ Nếu MySQL của bạn có mật khẩu khác, cập nhật `DB_PASS`. XAMPP c�
 4. Đăng nhập lại bằng admin/BGD để tiếp tục kiểm thử nghiệp vụ.
 
 Khi triển khai thật, hãy đổi mật khẩu demo và cấp `KIEMKE_XULY` cho đúng vai trò theo quy trình của đơn vị.
+
+## Bổ sung FR18 — Thành phẩm và xử lý hàng lỗi
+1. Sao lưu database trước khi nâng cấp.
+2. Mở phpMyAdmin, chọn database của dự án và chạy một lần file `database/fr18_finished_goods_and_defects.sql`.
+3. Chạy dự án như hướng dẫn bên trên; truy cập mục **Quản lý thành phẩm** trong menu.
+4. Phiếu hàng lỗi mới cần chọn lô đã nhập kho. Khi xác nhận xử lý, chọn kho; hệ thống khóa bản ghi tồn trong giao dịch, kiểm tra tồn kho và lượng còn lại của lô, ghi sổ `xu_ly_hang_loi`, cập nhật tồn và chuyển phiếu sang Đã xử lý. Phiếu đã xử lý không thể trừ tồn lần nữa.
+
+Migration thêm trường `DungTich` (lít) và `QuyCachBaoBi` vào `hang_hoa`, thêm liên kết lô/kho vào phiếu hàng lỗi và tạo sổ xử lý. Hai trường thành phẩm được để NULL cho dữ liệu cũ; form mới bắt buộc nhập khi tạo/cập nhật thành phẩm.
+
+
+### Bổ sung nguồn hàng lỗi / trả về (NCC hoặc khách hàng)
+
+Nếu bạn đã cài database trước đó, chạy một lần file `database/fr18_return_source.sql` trong phpMyAdmin. Phiếu mới yêu cầu chọn nguồn trả về và nhập tên nhà cung cấp/khách hàng; danh sách có cột nguồn, đối tác và bộ lọc theo nguồn. Phiếu cũ được giữ nguyên, nguồn chưa xác định hiển thị là “Chưa phân loại”.

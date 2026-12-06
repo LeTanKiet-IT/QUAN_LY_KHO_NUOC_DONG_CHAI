@@ -689,6 +689,7 @@ CREATE TABLE `phieu_hang_loi` (
   `LyDo` varchar(250) NOT NULL,
   `HuongXuLy` enum('TIEU_HUY','TRA_NCC','TAI_CHE') NOT NULL,
   `NhaCungCap` varchar(150) DEFAULT NULL,
+  `NguonTraVe` enum('NHA_CUNG_CAP','KHACH_HANG') DEFAULT NULL,
   `TrangThai` enum('CHO_DUYET','DANG_XU_LY','DA_XU_LY','TU_CHOI') NOT NULL DEFAULT 'CHO_DUYET',
   `GhiChu` text DEFAULT NULL,
   `HinhAnh` varchar(255) DEFAULT NULL,

@@ -1,0 +1,23 @@
+-- Chạy một lần trên CSDL hiện hữu (MySQL/MariaDB).
+ALTER TABLE hang_hoa
+  ADD COLUMN DungTich DECIMAL(10,3) NULL COMMENT 'Dung tích mỗi đơn vị, lít' AFTER NhomHang,
+  ADD COLUMN QuyCachBaoBi VARCHAR(100) NULL COMMENT 'Quy cách đóng gói' AFTER DungTich;
+
+ALTER TABLE phieu_hang_loi
+  ADD COLUMN MaLo VARCHAR(30) NULL AFTER MaHang,
+  ADD COLUMN MaKhoXuLy VARCHAR(20) NULL AFTER MaLo;
+
+CREATE TABLE IF NOT EXISTS xu_ly_hang_loi (
+  MaXuLy BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  MaPhieu VARCHAR(24) NOT NULL,
+  MaLo VARCHAR(30) NOT NULL,
+  MaKho VARCHAR(20) NOT NULL,
+  SoLuong DECIMAL(12,2) NOT NULL,
+  HuongXuLy ENUM('TIEU_HUY','TRA_NCC','TAI_CHE') NOT NULL,
+  MaNguoiXuLy VARCHAR(20) NOT NULL,
+  NgayXuLy DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (MaXuLy),
+  UNIQUE KEY uq_xu_ly_phieu (MaPhieu),
+  KEY ix_xu_ly_lo (MaLo),
+  KEY ix_xu_ly_kho (MaKho)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

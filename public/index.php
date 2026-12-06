@@ -91,6 +91,11 @@ $routes = [
         'delete'
     ],
 
+    // Quản lý thành phẩm
+    'GET /finished-goods' => [FinishedGoodsController::class, 'index'],
+    'POST /finished-goods/save' => [FinishedGoodsController::class, 'save'],
+    'POST /finished-goods/delete' => [FinishedGoodsController::class, 'delete'],
+
     // Quản lý hàng lỗi / trả về
     'GET /defects' => [
         \DefectController::class,
@@ -111,6 +116,8 @@ $routes = [
         \DefectController::class,
         'status'
     ],
+
+    'POST /defects/process' => [\DefectController::class, 'process'],
     
     // Quản lý nhập kho
     'GET /imports' => [
