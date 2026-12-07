@@ -16,9 +16,10 @@ final class PrintVoucherModel
             // Chi tiết phiếu nhập KHÔNG có cột MaLo trong database hiện tại.
             // Chỉ hiển thị lô/HSD nếu có duy nhất 1 lô khớp phiếu + mặt hàng;
             // trường hợp nhiều lô không tự gán sai số lượng vào một lô.
-            $s=$this->db->prepare('SELECT ct.MaHang,h.TenHang,h.DonViTinh,lots.MaLo,ct.SoLuong AS SoLuong,
-                    lots.HanSuDung FROM chi_tiet_phieu_nhap ct
+            $s=$this->db->prepare('SELECT ct.MaHang,h.TenHang,h.DonViTinh,COALESCE(ct.MaLo,lots.MaLo) AS MaLo,ct.SoLuong AS SoLuong,
+                    COALESCE(exactLot.HanSuDung,lots.HanSuDung) AS HanSuDung FROM chi_tiet_phieu_nhap ct
                 JOIN hang_hoa h ON h.MaHang=ct.MaHang
+                LEFT JOIN lo_hang exactLot ON exactLot.MaLo=ct.MaLo
                 LEFT JOIN (
                     SELECT MaPhieuNhap,MaHang,
                        CASE WHEN COUNT(*)=1 THEN MAX(MaLo) ELSE NULL END AS MaLo,

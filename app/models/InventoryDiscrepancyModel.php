@@ -62,6 +62,11 @@ class InventoryDiscrepancyModel
         return $stmt->fetchAll();
     }
 
+    public function lotPositions(string $warehouse,string $item): array
+    {
+        $s=$this->db->prepare("SELECT t.MaLo,t.MaViTri,t.SoLuongTon,v.TenViTri FROM ton_lo_vi_tri t JOIN lo_hang l ON l.MaLo=t.MaLo JOIN vi_tri_kho v ON v.MaViTri=t.MaViTri WHERE t.MaKho=? AND l.MaHang=? AND v.TrangThai='ACTIVE' AND l.TrangThai IN ('DA_NHAP_KHO','DA_KIEM_DINH') ORDER BY t.MaLo,t.MaViTri");$s->execute([$warehouse,$item]);return $s->fetchAll();
+    }
+
     /** Duyệt hoặc từ chối một dòng chênh lệch; không thay đổi tồn kho ở bước này. */
     public function decide(string $detailId, string $decision, string $cause, string $resolution, string $userId): string
     {
@@ -114,7 +119,7 @@ class InventoryDiscrepancyModel
     }
 
     /** Áp dụng phần chênh lệch đã duyệt vào tồn tổng, cộng/trừ trên tồn hiện tại. */
-    public function apply(string $detailId, string $userId): void
+    public function apply(string $detailId, string $userId, string $lotId, string $position): void
     {
         if ($userId === '') {
             throw new InvalidArgumentException('Không xác định được tài khoản xử lý.');
@@ -131,6 +136,8 @@ class InventoryDiscrepancyModel
                 throw new RuntimeException('Số lượng thực tế không còn chênh lệch với snapshot kiểm kê.');
             }
 
+            StockLedger::lockWarehouse($this->db,$row['MaKho']);
+            StockLedger::assertBalanced($this->db,$row['MaKho'],$row['MaHang']);
             $stmt = $this->db->prepare('SELECT SoLuongTon FROM ton_kho WHERE MaKho=? AND MaHang=? FOR UPDATE');
             $stmt->execute([$row['MaKho'], $row['MaHang']]);
             $current = $stmt->fetchColumn();
@@ -143,11 +150,14 @@ class InventoryDiscrepancyModel
                 throw new RuntimeException('Không thể áp dụng chênh lệch vì số tồn hiện tại sẽ nhỏ hơn 0.');
             }
 
-            $stmt = $this->db->prepare('UPDATE ton_kho SET SoLuongTon=? WHERE MaKho=? AND MaHang=?');
-            $stmt->execute([self::fromCents($after), $row['MaKho'], $row['MaHang']]);
-            if ($stmt->rowCount() !== 1) {
-                throw new RuntimeException('Không thể cập nhật tồn kho.');
-            }
+            // Không tự gán chênh lệch vào lô/vị trí bất kỳ. Phải dùng dữ liệu kiểm đếm thật.
+            $stmt=$this->db->prepare("SELECT l.MaLo FROM ton_lo_vi_tri t JOIN lo_hang l ON l.MaLo=t.MaLo WHERE t.MaKho=? AND t.MaViTri=? AND t.MaLo=? AND l.MaHang=? AND l.TrangThai IN ('DA_NHAP_KHO','DA_KIEM_DINH') FOR UPDATE");
+            $stmt->execute([$row['MaKho'],$position,$lotId,$row['MaHang']]);
+            if(!$stmt->fetch()) throw new RuntimeException('Chọn đúng lô và vị trí đã ghi nhận của mặt hàng kiểm kê.');
+            StockLedger::change($this->db,$lotId,$row['MaKho'],$position,$row['MaHang'],$delta/100);
+            $stmt=$this->db->prepare('UPDATE lo_hang SET SoLuongDieuChinh=SoLuongDieuChinh+? WHERE MaLo=?');$stmt->execute([$delta/100,$lotId]);
+            $stmt=$this->db->prepare('INSERT INTO dieu_chinh_ton_lo(MaChiTietKiemKe,MaLo,MaKho,MaViTri,SoLuongDieuChinh,MaNguoiXuLy) VALUES(?,?,?,?,?,?)');
+            $stmt->execute([$detailId,$lotId,$row['MaKho'],$position,$delta/100,$userId]);
 
             $stmt = $this->db->prepare("UPDATE chi_tiet_kiem_ke SET TrangThaiXuLy='DA_CAP_NHAT'
                 WHERE MaChiTietKiemKe=? AND TrangThaiXuLy='DA_DUYET'");

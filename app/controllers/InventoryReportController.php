@@ -6,7 +6,7 @@ class InventoryReportController extends BaseController
 
     public function index(): void
     {
-        Auth::allow('TONKHO_XEM');
+        Auth::allow('BAOCAO_TON_XEM');
 
         $user = Auth::user() ?? [];
         $flt = [

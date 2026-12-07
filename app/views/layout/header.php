@@ -152,7 +152,7 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
 
     <!-- UC07 - Xem báo cáo tồn kho -->
     <a class="nav-link <?= str_contains($path, '/inventory-report') ? 'active' : '' ?>" href="<?= BASE_URL ?>/inventory-report"
-        <?= !$hasPermission('TONKHO_XEM') ? 'data-denied="true"' : '' ?>>
+        <?= !$hasPermission('BAOCAO_TON_XEM') ? 'data-denied="true"' : '' ?>>
         <span class="ico">▤</span><span class="nav-text">Báo cáo tồn kho</span>
     </a>
 
@@ -189,21 +189,21 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
         </a>
         <!--Kiểm định -->
         <a class="nav-link"
-        href="<?= BASE_URL ?>/inspection">
+        href="<?= BASE_URL ?>/inspection" <?= !$hasPermission('KIEMDINH_QUANLY') ? 'data-denied="true"' : '' ?>>
             <span class="ico">▤</span>
             <span class="nav-text">Xem danh sách lô hàng chờ kiểm định</span>
         </a>
         <a class="nav-link"
-        href="<?= BASE_URL ?>/inspection?mode=entry" class="nav-link">
+        href="<?= BASE_URL ?>/inspection?mode=entry" <?= !$hasPermission('KIEMDINH_QUANLY') ? 'data-denied="true"' : '' ?>>
             <span class="ico">▤</span>
             <span class="nav-text">Nhập kết quả kiểm định</span>
         </a>
         <!-- Quản lí nguyên liệu -->
-        <a href="<?= BASE_URL ?>/materials" class="nav-link">
+        <a href="<?= BASE_URL ?>/materials" class="nav-link" <?= !$hasPermission('NGUYENLIEU_QUANLY') ? 'data-denied="true"' : '' ?>>
             <span class="ico">▤</span>
             <span class="nav-text">Quản lí nguyên liệu </span>
         </a>
-        <a href="<?= BASE_URL ?>/finished-goods" class="nav-link <?= str_contains($path, '/finished-goods') ? 'active' : '' ?>">
+        <a href="<?= BASE_URL ?>/finished-goods" class="nav-link <?= str_contains($path, '/finished-goods') ? 'active' : '' ?>" <?= !$hasPermission('THANHPHAM_QUANLY') ? 'data-denied="true"' : '' ?>>
             <span class="ico">▤</span>
             <span class="nav-text">Quản lý thành phẩm</span>
         </a>

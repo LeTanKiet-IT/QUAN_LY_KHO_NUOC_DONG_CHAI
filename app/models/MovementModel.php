@@ -22,7 +22,7 @@ final class MovementModel
         if($f['kind']!== 'XUAT') {
             $sub="SELECT p.MaPhieuNhap AS MaPhieu,p.NgayNhap AS NgayGiaoDich,
                        p.MaKho, k.TenKho,h.MaHang,h.TenHang,h.LoaiHang,h.DonViTinh,
-                       lots.MaLo,ct.SoLuong,p.TrangThai, t.HoTen AS NguoiThucHien,
+                       COALESCE(ct.MaLo,lots.MaLo) AS MaLo,ct.SoLuong,p.TrangThai, t.HoTen AS NguoiThucHien,
                        p.MaChungTu, 'NHAP' AS LoaiGiaoDich
                    FROM chi_tiet_phieu_nhap ct
                    JOIN phieu_nhap_kho p ON p.MaPhieuNhap=ct.MaPhieuNhap

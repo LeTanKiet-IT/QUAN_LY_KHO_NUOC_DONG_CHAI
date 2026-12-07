@@ -77,6 +77,14 @@ final class WarehouseModel
                 $this->db->rollBack();
                 return false;
             }
+            $stock=$this->db->prepare('SELECT COALESCE(SUM(SoLuongTon),0) FROM ton_kho WHERE MaKho=?');
+            $stock->execute([$id]);
+            if ((float)$stock->fetchColumn()>(float)$data['SucChua']) throw new RuntimeException('Sức chứa mới nhỏ hơn tồn hiện tại.');
+            if ($data['LoaiKho']!=='HON_HOP') {
+                $stock=$this->db->prepare('SELECT COUNT(*) FROM ton_kho t JOIN hang_hoa h ON h.MaHang=t.MaHang WHERE t.MaKho=? AND t.SoLuongTon>0 AND h.LoaiHang<>?');
+                $stock->execute([$id,$data['LoaiKho']]);
+                if ((int)$stock->fetchColumn()>0) throw new RuntimeException('Loại kho mới không phù hợp với hàng đang tồn.');
+            }
             $stmt = $this->db->prepare(
                 'UPDATE kho SET TenKho = ?, LoaiKho = ?, ViTri = ?, SucChua = ?, TrangThai = ? WHERE MaKho = ?'
             );

@@ -70,7 +70,7 @@ class InspectionModel
                 pn.MaKho,
                 k.TenKho,
                 l.TrangThai,
-                l.HanSuDung
+                l.HanSuDung, l.ThongSoKiemDinh, l.GhiChuKiemDinh
             FROM lo_hang l
             INNER JOIN hang_hoa h
                 ON h.MaHang = l.MaHang
@@ -93,7 +93,8 @@ class InspectionModel
     string $lotId,
     string $result,
     string $note,
-    string $userId
+    string $userId,
+    string $criteria
 ): bool {
     $allowedResults = ['DA_KIEM_DINH', 'KHONG_DAT'];
 
@@ -125,18 +126,23 @@ class InspectionModel
             TrangThai = ?,
             NgayKiemDinh = NOW(),
             GhiChuKiemDinh = ?,
-            MaNguoiKiemDinh = ?
+            MaNguoiKiemDinh = ?,
+            ThongSoKiemDinh = ?
         WHERE MaLo = ?
           AND TrangThai = 'CHO_KIEM_DINH'
     ";
 
     $stmt = $db->prepare($sql);
 
-    return $stmt->execute([
+    $stmt->execute([
         $result,
         $note,
         $userId,
+        $criteria,
         $lotId
     ]);
+    if ($stmt->rowCount() !== 1) return false;
+    Auth::log($userId,'KIEM_DINH_LO','lo_hang',$lotId,$result);
+    return true;
 }
 }

@@ -42,6 +42,8 @@ class InventoryDiscrepancyController extends BaseController
             $records = $model->records($q, $status);
             foreach ($records as &$record) {
                 $record['details'] = $model->detailRows($record['MaBienBan']);
+                foreach($record['details'] as &$line) $line['lotPositions']=$model->lotPositions($record['MaKho'],$line['MaHang']);
+                unset($line);
             }
             unset($record);
         } catch (Throwable $e) {
@@ -79,7 +81,9 @@ class InventoryDiscrepancyController extends BaseController
                     ? 'Đã duyệt chênh lệch. Hãy cập nhật tồn kho sau khi kiểm tra biện pháp xử lý.'
                     : 'Đã từ chối xử lý chênh lệch. Tồn kho được giữ nguyên.');
             } elseif ($action === 'apply') {
-                $model->apply($detailId, (string)($user['MaTaiKhoan'] ?? ''));
+                $parts=explode('|',(string)($_POST['lot_position']??''));
+                if(count($parts)!==2)throw new RuntimeException('Vui lòng chọn lô và vị trí cần điều chỉnh.');
+                $model->apply($detailId,(string)($user['MaTaiKhoan']??''),$parts[0],$parts[1]);
                 $this->msg('success', 'Đã áp dụng chênh lệch vào số tồn hiện tại và ghi nhật ký thao tác.');
             } else {
                 throw new InvalidArgumentException('Thao tác xử lý không hợp lệ.');

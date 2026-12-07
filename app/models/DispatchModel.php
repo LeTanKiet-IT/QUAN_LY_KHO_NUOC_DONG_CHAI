@@ -31,11 +31,11 @@ final class DispatchModel
             $sqls[]="SELECT 'NHAP' AS Loai,y.MaYeuCau,y.MaHang,h.TenHang,h.LoaiHang,h.DonViTinh,
                 y.SoLuongYeuCau,y.MaKho,k.TenKho,y.MaNhanVienDuocGiao,t.HoTen AS TenNhanVien,
                 CASE WHEN y.TrangThai='CHO_DIEU_PHOI' THEN 'CHO_DIEU_PHOI' ELSE 'DA_DIEU_PHOI' END AS DieuPhoiTrangThai,
-                y.TrangThai AS TrangThaiXuLy,y.NgayTao,y.MaChungTu,y.MaLo,0 AS SoLuongDaXuLy
+                y.TrangThai AS TrangThaiXuLy,y.NgayTao,y.MaChungTu,y.MaLo,y.SoLuongDaNhap AS SoLuongDaXuLy
                 FROM yeu_cau_nhap_kho y JOIN hang_hoa h ON h.MaHang=y.MaHang
                 LEFT JOIN kho k ON k.MaKho=y.MaKho
                 LEFT JOIN tai_khoan t ON t.MaTaiKhoan=y.MaNhanVienDuocGiao
-                WHERE y.TrangThai IN ('CHO_DIEU_PHOI','DA_DIEU_PHOI')";
+                WHERE y.TrangThai IN ('CHO_DIEU_PHOI','DA_DIEU_PHOI') AND y.SoLuongDaNhap=0";
         }
         return $this->db->query('SELECT * FROM (' . implode(' UNION ALL ', $sqls) .
             ') q ORDER BY q.NgayTao DESC, q.MaYeuCau DESC LIMIT 200')->fetchAll();
@@ -98,16 +98,7 @@ final class DispatchModel
             }else{
                 if(!in_array($req['TrangThai'],['CHO_DIEU_PHOI','DA_DIEU_PHOI'],true))
                     throw new RuntimeException('Yêu cầu nhập đã xử lý hoặc đã hủy.');
-                // Một chứng từ nguồn có thể được nhập một phần trước khi yêu cầu này được tạo.
-                // Chỉ chặn đổi điều phối khi phát sinh phiếu nhập sau thời điểm đã giao.
-                if($req['TrangThai']==='DA_DIEU_PHOI' && !empty($req['NgayDieuPhoi'])) {
-                    $s=$this->db->prepare('SELECT COUNT(*) FROM chi_tiet_phieu_nhap ct
-                        JOIN phieu_nhap_kho p ON p.MaPhieuNhap=ct.MaPhieuNhap
-                        WHERE p.MaChungTu=? AND ct.MaHang=? AND p.NgayNhap>=?');
-                    $s->execute([$req['MaChungTu'],$req['MaHang'],$req['NgayDieuPhoi']]);
-                    if((int)$s->fetchColumn()>0)
-                        throw new RuntimeException('Đã phát sinh phiếu nhập sau khi điều phối; không thể thay đổi kho hoặc nhân viên.');
-                }
+                if ((float)$req['SoLuongDaNhap']>0) throw new RuntimeException('Yêu cầu đã phát sinh nhập kho; không thể đổi điều phối.');
                 $this->assertImportEligibility($req);
             }
 
@@ -126,14 +117,19 @@ final class DispatchModel
                 throw new RuntimeException('Nhân viên không có vai trò phù hợp để xử lý mặt hàng này.');
 
             if($kind==='XUAT'){
-                $s=$this->db->prepare('SELECT SoLuongTon FROM ton_kho WHERE MaKho=? AND MaHang=? FOR UPDATE');
-                $s->execute([$warehouseId,$req['MaHang']]);
-                if((float)($s->fetchColumn() ?: 0)+0.00001<(float)$req['SoLuongYeuCau'])
-                    throw new RuntimeException('Kho lưu trữ được chọn không phù hợp hoặc không đủ số lượng tồn.');
+                StockLedger::assertBalanced($this->db,$warehouseId,$req['MaHang']);
+                $s=$this->db->prepare("SELECT COALESCE(SUM(t.SoLuongTon),0) FROM ton_lo_vi_tri t JOIN lo_hang l ON l.MaLo=t.MaLo WHERE t.MaKho=? AND l.MaHang=? AND l.TrangThai='DA_NHAP_KHO' AND l.HanSuDung>=CURRENT_DATE");
+                $s->execute([$warehouseId,$req['MaHang']]);$available=(float)$s->fetchColumn();
+                $s=$this->db->prepare("SELECT COALESCE(SUM(SoLuongYeuCau-SoLuongDaXuat),0) FROM yeu_cau_xuat_kho WHERE MaKho=? AND MaHang=? AND TrangThai IN ('CHO_XUAT','DA_XUAT_MOT_PHAN') AND MaYeuCau<>?");
+                $s->execute([$warehouseId,$req['MaHang'],$id]);$available-=(float)$s->fetchColumn();
+                if($available+0.00001<(float)$req['SoLuongYeuCau'])
+                    throw new RuntimeException('Không đủ tồn khả dụng còn hạn sau khi trừ các yêu cầu đã giao.');
             }else{
                 // Sức chứa hiện được lưu bằng số lượng quy ước, chưa quy đổi Kg/Cái/Thùng.
                 $s=$this->db->prepare('SELECT COALESCE(SUM(SoLuongTon),0) FROM ton_kho WHERE MaKho=?');
                 $s->execute([$warehouseId]);$occupied=(float)$s->fetchColumn();
+                $s=$this->db->prepare("SELECT COALESCE(SUM(SoLuongYeuCau-SoLuongDaNhap),0) FROM yeu_cau_nhap_kho WHERE MaKho=? AND MaYeuCau<>? AND TrangThai IN ('DA_DIEU_PHOI','DANG_NHAP')");
+                $s->execute([$warehouseId,$id]);$occupied+=(float)$s->fetchColumn();
                 if($occupied+(float)$req['SoLuongYeuCau']>(float)$wh['SucChua']+0.00001)
                     throw new RuntimeException('Kho lưu trữ được chọn không phù hợp hoặc không đủ sức chứa.');
             }
@@ -175,6 +171,51 @@ final class DispatchModel
         }
     }
 
+    public function importCandidates(): array
+    {
+        return $this->db->query("SELECT c.MaChungTu,h.MaHang,h.TenHang,h.DonViTinh,NULL AS MaLo,ct.SoLuong-ct.SoLuongDaNhap AS ConLai
+            FROM chung_tu_nguon c JOIN chi_tiet_chung_tu_nguon ct ON ct.MaChungTu=c.MaChungTu JOIN hang_hoa h ON h.MaHang=ct.MaHang
+            WHERE c.LoaiNhap='THANH_PHAM' AND c.TrangThai='HOAN_THANH' AND h.LoaiHang=c.LoaiNhap AND h.TrangThai='ACTIVE' AND ct.SoLuong>ct.SoLuongDaNhap
+            UNION ALL
+            SELECT c.MaChungTu,h.MaHang,h.TenHang,h.DonViTinh,l.MaLo,LEAST(l.SoLuongNhap-l.SoLuongDaNhapKho,ct.SoLuong-ct.SoLuongDaNhap) AS ConLai
+            FROM lo_hang l JOIN phieu_nhap_kho p ON p.MaPhieuNhap=l.MaPhieuNhap JOIN chung_tu_nguon c ON c.MaChungTu=p.MaChungTu
+            JOIN chi_tiet_chung_tu_nguon ct ON ct.MaChungTu=c.MaChungTu AND ct.MaHang=l.MaHang JOIN hang_hoa h ON h.MaHang=l.MaHang
+            WHERE c.LoaiNhap='NGUYEN_LIEU' AND c.TrangThai='DA_DUYET' AND h.LoaiHang=c.LoaiNhap AND h.TrangThai='ACTIVE' AND l.TrangThai='DA_KIEM_DINH' AND l.SoLuongNhap>l.SoLuongDaNhapKho AND ct.SoLuong>ct.SoLuongDaNhap AND (l.HanSuDung IS NULL OR l.HanSuDung>=CURRENT_DATE)
+            ORDER BY MaChungTu,MaHang,MaLo")->fetchAll();
+    }
+    public function products(): array
+    {
+        return $this->db->query("SELECT MaHang,TenHang,DonViTinh FROM hang_hoa WHERE LoaiHang='THANH_PHAM' AND TrangThai='ACTIVE' ORDER BY TenHang")->fetchAll();
+    }
+    public function createRequest(string $kind,string $candidate,string $item,string $quantity,string $recipient,string $reference,string $actor): string
+    {
+        $qty=ExportModel::toCents($quantity)/100;
+        if(!in_array($kind,['NHAP','XUAT'],true))throw new InvalidArgumentException('Loại yêu cầu không hợp lệ.');
+        $id=($kind==='NHAP'?'YCN':'YCX').date('ymdHis').strtoupper(bin2hex(random_bytes(4)));
+        $this->db->beginTransaction();
+        try{
+            if($kind==='NHAP'){
+                $parts=explode('|',$candidate);if(count($parts)!==3)throw new RuntimeException('Chọn chứng từ và lô/mặt hàng hợp lệ.');
+                [$source,$item,$lot]=$parts;$lot=$lot===''?null:$lot;
+                $s=$this->db->prepare('SELECT MaChungTu FROM chung_tu_nguon WHERE MaChungTu=? FOR UPDATE');$s->execute([$source]);if(!$s->fetch())throw new RuntimeException('Chứng từ không tồn tại.');
+                $s=$this->db->prepare("SELECT LoaiHang FROM hang_hoa WHERE MaHang=? AND TrangThai='ACTIVE'");$s->execute([$item]);$type=$s->fetchColumn();if(!$type)throw new RuntimeException('Hàng hóa không hợp lệ.');
+                if($type==='THANH_PHAM'&&$lot!==null)throw new RuntimeException('Lô thành phẩm được tạo khi nhập kho.');
+                $this->assertImportEligibility(['MaChungTu'=>$source,'MaHang'=>$item,'MaLo'=>$lot,'LoaiHang'=>$type,'SoLuongYeuCau'=>$qty]);
+                $s=$this->db->prepare("SELECT COUNT(*) FROM yeu_cau_nhap_kho WHERE MaChungTu=? AND MaHang=? AND MaLo <=> ? AND TrangThai IN ('CHO_DIEU_PHOI','DA_DIEU_PHOI','DANG_NHAP')");$s->execute([$source,$item,$lot]);if((int)$s->fetchColumn()>0)throw new RuntimeException('Đã có yêu cầu nhập chưa hoàn thành cho mặt hàng/lô này.');
+                $s=$this->db->prepare("SELECT COALESCE(SUM(SoLuongYeuCau-SoLuongDaNhap),0) FROM yeu_cau_nhap_kho WHERE MaChungTu=? AND MaHang=? AND TrangThai IN ('CHO_DIEU_PHOI','DA_DIEU_PHOI','DANG_NHAP')");$s->execute([$source,$item]);$reserved=(float)$s->fetchColumn();
+                $s=$this->db->prepare('SELECT COALESCE(SUM(SoLuong-SoLuongDaNhap),0) FROM chi_tiet_chung_tu_nguon WHERE MaChungTu=? AND MaHang=?');$s->execute([$source,$item]);if($qty+$reserved>(float)$s->fetchColumn()+0.00001)throw new RuntimeException('Số lượng vượt chứng từ sau khi trừ các yêu cầu đang mở.');
+                $s=$this->db->prepare('INSERT INTO yeu_cau_nhap_kho(MaYeuCau,MaHang,MaChungTu,MaLo,SoLuongYeuCau) VALUES(?,?,?,?,?)');$s->execute([$id,$item,$source,$lot,$qty]);
+            }else{
+                if($recipient===''||mb_strlen($recipient)>120||$reference===''||mb_strlen($reference)>50)throw new RuntimeException('Cần người nhận và mã chứng từ yêu cầu xuất (tối đa 50 ký tự).');
+                $s=$this->db->prepare("SELECT MaHang FROM hang_hoa WHERE MaHang=? AND LoaiHang='THANH_PHAM' AND TrangThai='ACTIVE' FOR UPDATE");$s->execute([$item]);if(!$s->fetch())throw new RuntimeException('Thành phẩm không hợp lệ.');
+                $s=$this->db->prepare("SELECT COUNT(*) FROM yeu_cau_xuat_cho_dieu_phoi WHERE MaHang=? AND MaChungTu=? AND TrangThai<>'HUY'");$s->execute([$item,$reference]);if((int)$s->fetchColumn()>0)throw new RuntimeException('Chứng từ này đã có yêu cầu xuất cho mặt hàng.');
+                $s=$this->db->prepare('INSERT INTO yeu_cau_xuat_cho_dieu_phoi(MaYeuCau,MaHang,SoLuongYeuCau,NguoiNhan,MaChungTu) VALUES(?,?,?,?,?)');$s->execute([$id,$item,$qty,$recipient,$reference]);
+            }
+            $s=$this->db->prepare('INSERT INTO lich_su_thao_tac(MaTaiKhoan,HanhDong,DoiTuong,MaDoiTuong,NoiDung) VALUES(?,?,?,?,?)');$s->execute([$actor,'TIEP_NHAN_YEU_CAU','dieu_phoi',$id,'Tiếp nhận yêu cầu '.$kind.'; hàng '.$item.'; số lượng '.$qty]);
+            $this->db->commit();return $id;
+        }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
+    }
+
     private function assertImportEligibility(array $req): void
     {
         $s=$this->db->prepare('SELECT MaChungTu,LoaiNhap,TrangThai,KetQuaKiemDinh
@@ -192,15 +233,15 @@ final class DispatchModel
         }else{
             if($c['TrangThai']!=='DA_DUYET')throw new RuntimeException('Chứng từ nguyên liệu chưa được duyệt.');
             if(!empty($req['MaLo'])){
-                $s=$this->db->prepare('SELECT l.TrangThai,p.MaChungTu,l.MaHang
+                $s=$this->db->prepare('SELECT l.TrangThai,p.MaChungTu,l.MaHang,l.SoLuongNhap,l.SoLuongDaNhapKho,l.HanSuDung
                     FROM lo_hang l JOIN phieu_nhap_kho p ON p.MaPhieuNhap=l.MaPhieuNhap
                     WHERE l.MaLo=?');
                 $s->execute([$req['MaLo']]);$lot=$s->fetch();
                 if(!$lot||$lot['MaChungTu']!==$req['MaChungTu']||
-                   $lot['MaHang']!==$req['MaHang']||$lot['TrangThai']!=='DA_KIEM_DINH')
+                   $lot['MaHang']!==$req['MaHang']||$lot['TrangThai']!=='DA_KIEM_DINH'||(float)$lot['SoLuongNhap']-(float)$lot['SoLuongDaNhapKho']+0.00001<(float)$req['SoLuongYeuCau']||($lot['HanSuDung']&&$lot['HanSuDung']<date('Y-m-d')))
                     throw new RuntimeException('Lô nguyên liệu chưa đạt kiểm định hoặc không thuộc chứng từ nguồn.');
-            }elseif($c['KetQuaKiemDinh']!=='DAT'){
-                throw new RuntimeException('Nhập nguyên liệu cần lô hoặc chứng từ kiểm định đạt.');
+            }else{
+                throw new RuntimeException('Nhập nguyên liệu phải chỉ rõ lô đã kiểm định đạt.');
             }
         }
     }

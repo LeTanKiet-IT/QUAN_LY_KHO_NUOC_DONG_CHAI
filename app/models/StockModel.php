@@ -93,16 +93,15 @@ class StockModel
 
         $lp = [$item];
         $lw = '';
-        if ($warehouse !== '') { $lw = ' AND p.MaKho = ?'; $lp[] = $warehouse; }
-        $s = $this->db->prepare("SELECT l.MaLo, p.MaKho, p.NgayNhap, l.SoLuongNhap,
-                COALESCE(l.SoLuongDaXuat, 0) AS DaXuat, l.HanSuDung
-            FROM lo_hang l JOIN phieu_nhap_kho p ON p.MaPhieuNhap = l.MaPhieuNhap
-            WHERE l.MaHang = ? $lw ORDER BY (l.HanSuDung IS NULL), l.HanSuDung, p.NgayNhap");
+        if ($warehouse !== '') { $lw = ' AND t.MaKho = ?'; $lp[] = $warehouse; }
+        $s = $this->db->prepare("SELECT l.MaLo,t.MaKho,p.NgayNhap,l.SoLuongNhap, l.SoLuongDaXuat AS DaXuat,l.HanSuDung,SUM(t.SoLuongTon) AS ConLai
+            FROM ton_lo_vi_tri t JOIN lo_hang l ON l.MaLo=t.MaLo JOIN phieu_nhap_kho p ON p.MaPhieuNhap=l.MaPhieuNhap
+            WHERE l.MaHang = ? $lw GROUP BY l.MaLo,t.MaKho,p.NgayNhap,l.SoLuongNhap,l.SoLuongDaXuat,l.HanSuDung ORDER BY (l.HanSuDung IS NULL),l.HanSuDung,p.NgayNhap");
         $s->execute($lp);
 
         $lotsByWh = [];
         foreach ($s->fetchAll() as $l) {
-            $l['ConLai'] = max(0, (float)$l['SoLuongNhap'] - (float)$l['DaXuat']);
+            $l['ConLai'] = (float)$l['ConLai'];
             $l['TrangThai'] = self::lotStatus($l['HanSuDung'], $l['ConLai']);
             $lotsByWh[$l['MaKho']][] = $l;
         }

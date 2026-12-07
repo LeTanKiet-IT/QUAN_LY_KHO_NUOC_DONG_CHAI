@@ -339,6 +339,11 @@ $isWaiting = ($lot['TrangThai'] ?? '') === 'CHO_KIEM_DINH';
                 value="<?= $e($lot['MaLo'] ?? '') ?>"
             >
 
+            <input type="hidden" name="csrf" value="<?= $e(Auth::csrf('inspection')) ?>">
+            <div class="form-group">
+                <label for="ThongSoKiemDinh">Tiêu chí và thông số kiểm định *</label>
+                <textarea name="ThongSoKiemDinh" id="ThongSoKiemDinh" class="form-control" required maxlength="4000" placeholder="Ghi từng tiêu chí, giá trị đo, đơn vị và kết quả; không tự đặt ngưỡng nếu chưa có tiêu chuẩn."></textarea>
+            </div>
             <div class="form-group">
                 <label for="KetQua">Kết quả kiểm định <span style="color:red">*</span></label>
 

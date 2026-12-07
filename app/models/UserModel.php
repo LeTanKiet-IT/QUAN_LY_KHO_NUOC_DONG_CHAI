@@ -6,7 +6,7 @@ class UserModel
 
     public function findForLogin(string $username): ?array
     {
-        $stmt = $this->db->prepare('SELECT t.*,v.TenVaiTro FROM tai_khoan t JOIN vai_tro v ON v.MaVaiTro=t.MaVaiTro WHERE t.TenDangNhap=?');
+        $stmt = $this->db->prepare('SELECT t.*,v.TenVaiTro FROM tai_khoan t JOIN vai_tro v ON v.MaVaiTro=t.MaVaiTro WHERE t.TenDangNhap=? AND v.TrangThai=\'ACTIVE\'');
         $stmt->execute([$username]); $row = $stmt->fetch(); return $row ?: null;
     }
 

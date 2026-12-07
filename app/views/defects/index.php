@@ -250,6 +250,7 @@
                                     style="margin-top: 7px;"
                                     onsubmit="return confirm('Bạn có muốn cập nhật trạng thái phiếu?')"
                                 >
+<input type="hidden" name="csrf" value="<?= htmlspecialchars(Auth::csrf('defect'),ENT_QUOTES,'UTF-8') ?>">
                                     <input
                                         type="hidden"
                                         name="id"
@@ -297,7 +298,8 @@
 
                             <td>
                                 <?php if ($it['TrangThai'] !== 'DA_XU_LY' && $it['TrangThai'] !== 'TU_CHOI' && !empty($it['MaLo'])): ?>
-                                <form method="post" action="<?=BASE_URL?>/defects/process" onsubmit="return confirm('Xác nhận xử lý và trừ tồn kho?')" style="margin-bottom:6px">
+                                <form method="post" action="<?=BASE_URL?>/defects/process" onsubmit="return confirm('Xác nhận xử lý? Hàng lỗi đang tồn sẽ giảm tồn; hàng khách trả cách ly không giảm tồn lần hai.')" style="margin-bottom:6px">
+<input type="hidden" name="csrf" value="<?= htmlspecialchars(Auth::csrf('defect'),ENT_QUOTES,'UTF-8') ?>">
                                   <input type="hidden" name="id" value="<?=htmlspecialchars($it['MaPhieu'])?>">
                                   <select class="select" name="warehouse" required><option value="">Chọn kho</option><?php foreach($warehouses as $wh): ?><option value="<?=htmlspecialchars($wh['MaKho'])?>"><?=htmlspecialchars($wh['MaKho'].' - '.$wh['TenKho'])?></option><?php endforeach; ?></select>
                                   <button class="btn btn-primary btn-sm" type="submit">Xác nhận xử lý</button>
@@ -318,6 +320,7 @@
                                         action="<?= BASE_URL ?>/defects/delete"
                                         onsubmit="return confirm('Bạn có chắc chắn muốn xóa phiếu này?')"
                                     >
+<input type="hidden" name="csrf" value="<?= htmlspecialchars(Auth::csrf('defect'),ENT_QUOTES,'UTF-8') ?>">
                                         <input
                                             type="hidden"
                                             name="id"
@@ -364,6 +367,7 @@
             method="post"
             action="<?= BASE_URL ?>/defects/save"
         >
+<input type="hidden" name="csrf" value="<?= htmlspecialchars(Auth::csrf('defect'),ENT_QUOTES,'UTF-8') ?>">
 
             <input
                 type="hidden"
@@ -397,9 +401,10 @@
                 <div class="field">
                     <label for="source-origin">Nguồn hàng lỗi / trả về *</label>
                     <select class="select" id="source-origin" name="source" required>
-                        <option value="NHA_CUNG_CAP" <?= ($editing['NguonTraVe'] ?? 'NHA_CUNG_CAP') === 'NHA_CUNG_CAP' ? 'selected' : '' ?>>Nhà cung cấp</option>
-                        <option value="KHACH_HANG" <?= ($editing['NguonTraVe'] ?? '') === 'KHACH_HANG' ? 'selected' : '' ?>>Khách hàng</option>
+                        <option value="NHA_CUNG_CAP" <?= ($editing['NguonTraVe'] ?? 'NHA_CUNG_CAP') === 'NHA_CUNG_CAP' ? 'selected' : '' ?>>Hàng lỗi đang trong kho (nguồn nhà cung cấp)</option>
+                        <option value="KHACH_HANG" <?= ($editing['NguonTraVe'] ?? '') === 'KHACH_HANG' ? 'selected' : '' ?>>Khách hàng trả về (cách ly)</option>
                     </select>
+                    <small>Hàng khách trả: nhập đúng tên người nhận trên phiếu xuất gốc.</small>
                 </div>
 
                 <div class="field">
@@ -434,9 +439,9 @@
                 <div class="field span2">
                     <label for="lot">Lô hàng *</label>
                     <select class="select" id="lot" name="lot" required>
-                        <option value="">Chọn lô đã nhập kho (lô 0 tồn bị khóa)</option>
+                        <option value="">Chọn lô theo nguồn hàng lỗi / trả về</option>
                         <?php foreach ($lots as $lot): ?>
-                        <option value="<?=htmlspecialchars($lot['MaLo'])?>" data-code="<?=htmlspecialchars($lot['MaHang'])?>" data-name="<?=htmlspecialchars($lot['TenHang'])?>" data-type="<?=htmlspecialchars($lot['LoaiHang'])?>" data-unit="<?=htmlspecialchars($lot['DonViTinh'])?>" <?=($editing['MaLo']??'')===$lot['MaLo']?'selected':''?> <?=((float)$lot['SoLuongConLai']<=0 && ($editing['MaLo']??'')!==$lot['MaLo'])?'disabled':''?>><?=htmlspecialchars($lot['MaLo'].' — '.$lot['MaHang'].' '.$lot['TenHang'].' — còn '.number_format((float)$lot['SoLuongConLai'],2).' '.$lot['DonViTinh'])?></option>
+                        <option value="<?=htmlspecialchars($lot['MaLo'])?>" data-code="<?=htmlspecialchars($lot['MaHang'])?>" data-name="<?=htmlspecialchars($lot['TenHang'])?>" data-type="<?=htmlspecialchars($lot['LoaiHang'])?>" data-unit="<?=htmlspecialchars($lot['DonViTinh'])?>" <?=($editing['MaLo']??'')===$lot['MaLo']?'selected':''?> data-stock="<?=htmlspecialchars((string)$lot['SoLuongConLai'])?>" data-return="<?=htmlspecialchars((string)$lot['SoLuongDaXuatCoTheTra'])?>"><?=htmlspecialchars($lot['MaLo'].' — '.$lot['MaHang'].' '.$lot['TenHang'].' — còn '.number_format((float)$lot['SoLuongConLai'],2).' '.$lot['DonViTinh'].'; còn có thể trả từ khách '.number_format((float)$lot['SoLuongDaXuatCoTheTra'],2))?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -676,3 +681,9 @@
     </section>
 
 </div>
+
+<script>
+(function(){const source=document.getElementById('source-origin'),lot=document.getElementById('lot');if(!source||!lot)return;
+function filterLots(){const ret=source.value==='KHACH_HANG';for(const opt of lot.options){if(!opt.value)continue;opt.disabled=Number(ret?opt.dataset.return:opt.dataset.stock)<=0;}if(lot.selectedOptions[0]?.disabled){lot.value='';lot.dispatchEvent(new Event('change'));}}
+source.addEventListener('change',filterLots);filterLots();})();
+</script>

@@ -73,14 +73,11 @@ class ExportModel
     /** Các lô còn hàng, gồm lô thiếu HSD để hiển thị cảnh báo. */
     public function lots(string $warehouse, string $product, bool $lock = false): array
     {
-        $sql = "SELECT l.MaLo, l.HanSuDung, l.SoLuongNhap, l.SoLuongDaXuat,
-                       (l.SoLuongNhap - l.SoLuongDaXuat) AS SoLuongCon
-                FROM lo_hang l
-                JOIN phieu_nhap_kho pn ON pn.MaPhieuNhap=l.MaPhieuNhap
-                WHERE pn.MaKho=? AND l.MaHang=? AND l.TrangThai='DA_NHAP_KHO'
-                  AND l.SoLuongNhap > l.SoLuongDaXuat
-                ORDER BY CASE WHEN l.HanSuDung IS NULL THEN 0 ELSE 1 END,
-                         l.HanSuDung ASC, l.MaLo ASC" . ($lock ? ' FOR UPDATE' : '');
+        $sql = "SELECT l.MaLo,l.HanSuDung,l.SoLuongNhap,l.SoLuongDaXuat,SUM(t.SoLuongTon) AS SoLuongCon
+                FROM ton_lo_vi_tri t JOIN lo_hang l ON l.MaLo=t.MaLo
+                WHERE t.MaKho=? AND l.MaHang=? AND l.TrangThai IN ('DA_NHAP_KHO','DA_KIEM_DINH') AND t.SoLuongTon>0
+                GROUP BY l.MaLo,l.HanSuDung,l.SoLuongNhap,l.SoLuongDaXuat
+                ORDER BY (l.HanSuDung IS NULL),l.HanSuDung,l.MaLo";
         $s = $this->db->prepare($sql);
         $s->execute([$warehouse, $product]);
         return $s->fetchAll();
@@ -160,6 +157,8 @@ class ExportModel
             $remainingRequest = self::dbCents($request['SoLuongConLai']);
             if ($amount > $remainingRequest) { throw new RuntimeException('Số lượng vượt yêu cầu còn lại.'); }
 
+            StockLedger::lockWarehouse($this->db,$request['MaKho']);
+            StockLedger::assertBalanced($this->db,$request['MaKho'],$request['MaHang']);
             $s = $this->db->prepare('SELECT SoLuongTon FROM ton_kho WHERE MaKho=? AND MaHang=? FOR UPDATE');
             $s->execute([$request['MaKho'], $request['MaHang']]);
             $rawStock = $s->fetchColumn();
@@ -174,9 +173,6 @@ class ExportModel
             foreach ($lots as $lot) {
                 $left = self::dbCents($lot['SoLuongCon']);
                 $totalLots += $left;
-                if (!$lot['HanSuDung']) {
-                    throw new RuntimeException('Có lô chưa có hạn sử dụng. Cần bổ sung HSD thực tế để xác định FEFO.');
-                }
                 if ($lot['MaLo'] === $lotId) { $selectedLot = $lot; }
             }
             if ($totalLots !== $stock) {
@@ -185,8 +181,8 @@ class ExportModel
             if (!$selectedLot) {
                 throw new RuntimeException('Lô hàng không thuộc thành phẩm/kho xuất hoặc đã hết số lượng tồn.');
             }
-            if ($selectedLot['HanSuDung'] < date('Y-m-d')) {
-                throw new RuntimeException('Không được xuất lô hàng đã hết hạn sử dụng.');
+            if (!$selectedLot['HanSuDung'] || $selectedLot['HanSuDung'] < date('Y-m-d')) {
+                throw new RuntimeException('Không được xuất lô thiếu hạn sử dụng hoặc đã hết hạn.');
             }
             if ($amount > self::dbCents($selectedLot['SoLuongCon'])) {
                 throw new RuntimeException('Số lượng thực xuất không được vượt quá số lượng tồn kho của lô đã chọn.');
@@ -199,15 +195,13 @@ class ExportModel
                  VALUES (?,?,?,?,?,?,?,?,'DA_XUAT')");
             $s->execute([$id,$requestId,$requestNonce,$request['MaKho'],$request['MaHang'],$userId,$recipient,$qty]);
 
-            $s = $this->db->prepare('UPDATE lo_hang SET SoLuongDaXuat=SoLuongDaXuat+? WHERE MaLo=? AND SoLuongNhap-SoLuongDaXuat>=?');
+            $s = $this->db->prepare('UPDATE lo_hang SET SoLuongDaXuat=SoLuongDaXuat+? WHERE MaLo=? AND SoLuongDaNhapKho+SoLuongDieuChinh-SoLuongDaXuat>=?');
             $s->execute([$qty,$lotId,$qty]);
             if ($s->rowCount() !== 1) { throw new RuntimeException('Tồn lô vừa thay đổi. Vui lòng thử lại.'); }
             $s = $this->db->prepare('INSERT INTO chi_tiet_phieu_xuat (MaPhieuXuat,MaLo,SoLuongXuat) VALUES (?,?,?)');
             $s->execute([$id,$lotId,$qty]);
 
-            $s = $this->db->prepare('UPDATE ton_kho SET SoLuongTon=SoLuongTon-? WHERE MaKho=? AND MaHang=? AND SoLuongTon>=?');
-            $s->execute([$qty,$request['MaKho'],$request['MaHang'],$qty]);
-            if ($s->rowCount() !== 1) { throw new RuntimeException('Không thể cập nhật tồn kho.'); }
+            StockLedger::debitLot($this->db,$request['MaKho'],$lotId,$request['MaHang'],(float)$qty);
 
             $newStatus = $amount === $remainingRequest ? 'HOAN_THANH' : 'DA_XUAT_MOT_PHAN';
             $s = $this->db->prepare('UPDATE yeu_cau_xuat_kho SET SoLuongDaXuat=SoLuongDaXuat+?, TrangThai=? WHERE MaYeuCau=?');

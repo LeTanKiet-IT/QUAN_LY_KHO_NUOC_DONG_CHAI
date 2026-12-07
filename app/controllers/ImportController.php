@@ -5,6 +5,7 @@ class ImportController extends BaseController
     /** Danh sách các phiếu nhập kho đã tạo. */
     public function index(): void
     {
+        Auth::loginRequired();
         $u = Auth::user();
 
         $role = strtoupper(trim((string)($u['TenVaiTro'] ?? '')));
@@ -71,6 +72,8 @@ class ImportController extends BaseController
             $dateTo = '';
         }
 
+        if (!$isAdmin && $roleCode==='NVKHO_NL') $type='NGUYEN_LIEU';
+        if (!$isAdmin && $roleCode==='NVKHO_TP') $type='THANH_PHAM';
         $filters = [
             'q' => $q,
             'type' => $type,
@@ -107,7 +110,7 @@ class ImportController extends BaseController
 
         $user = Auth::user();
         $permissions = $user['permissions'] ?? [];
-        $isAdmin = ($user['TenVaiTro'] ?? '') === 'Admin';
+        $isAdmin = ($user['MaVaiTro'] ?? '') === 'ADMIN';
 
         $canImportRaw = $isAdmin || in_array(
             'NHAP_NGUYENLIEU',
@@ -155,7 +158,9 @@ class ImportController extends BaseController
 
         try {
             $warehouses = $model->getActiveWarehouses($type);
-            $sources = $model->getEligibleSources($type);
+            $assigned=$model->assignedImports($type,(string)$user['MaTaiKhoan'],$isAdmin);
+            $sourceIds=array_column($assigned,'MaChungTu');
+            $sources = array_values(array_filter($model->getEligibleSources($type),static fn($x)=>in_array($x['MaChungTu'],$sourceIds,true)));
             $locations = $model->getActiveLocations();
 
             $sourceId = trim($_GET['source'] ?? '');
@@ -183,6 +188,19 @@ class ImportController extends BaseController
                 $sourceId = '';
             }
 
+            $forSource=array_values(array_filter($assigned,static fn($r)=>$r['MaChungTu']===$sourceId));
+            if($sourceId!==''){
+                $warehouses=array_values(array_filter($warehouses,static fn($w)=>in_array($w['MaKho'],array_column($forSource,'MaKho'),true)));
+                $filtered=[];
+                foreach($details as $item){
+                    $match=array_values(array_filter($forSource,static fn($r)=>$r['MaHang']===$item['MaHang'] && ($r['MaLo']??null)===($type==='NGUYEN_LIEU'?$item['MaLo']:null)));
+                    if(count($match)!==1)continue;
+                    $limit=min((float)($item['SoLuongConLai']??$item['SoLuongCon']??0),(float)$match[0]['ConLai']);
+                    if($limit<=0)continue;
+                    $item['SoLuongConLai']=$limit;$item['MaYeuCauNhap']=$match[0]['MaYeuCau'];$item['KhoDieuPhoi']=$match[0]['MaKho'];$filtered[]=$item;
+                }
+                $details=$filtered;
+            }
             $title = 'Lập phiếu nhập kho';
 
             $this->render('imports/index', compact(
@@ -235,12 +253,14 @@ class ImportController extends BaseController
         // Kiểm tra quyền trước khi xử lý dữ liệu.
         Auth::allow($permission);
 
+        Auth::verifyCsrf('import');
         $sourceId = trim($_POST['source'] ?? '');
         $warehouseId = trim($_POST['warehouse'] ?? '');
         $quantities = $_POST['quantities'] ?? [];
         $locations = $_POST['locations'] ?? [];
+        $expiries = $_POST['expiries'] ?? [];
 
-        if (!is_array($quantities) || !is_array($locations)) {
+        if (!is_array($quantities) || !is_array($locations) || !is_array($expiries)) {
             http_response_code(400);
             exit('Dữ liệu số lượng hoặc vị trí lưu trữ không hợp lệ.');
         }
@@ -261,7 +281,9 @@ class ImportController extends BaseController
                 $warehouseId,
                 $userId,
                 $quantities,
-                $locations
+                $locations,
+                $expiries,
+                $type
             );
 
             header(
@@ -298,6 +320,7 @@ class ImportController extends BaseController
             $model = new ImportModel();
             $import = $model->getImportById($importId);
 
+            if ($import) Auth::allow($import['LoaiNhap']==='NGUYEN_LIEU'?'NHAP_NGUYENLIEU':'NHAP_THANHPHAM');
             if (!$import) {
                 http_response_code(404);
                 exit('Không tìm thấy phiếu nhập kho.');

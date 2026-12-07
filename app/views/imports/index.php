@@ -2,7 +2,7 @@
 <div class="page-heading">
     <div>
         <h1>Lập phiếu nhập kho</h1>
-        <p>Chọn chứng từ nguồn, kho tiếp nhận và số lượng thực nhận.</p>
+        <p>Chọn chứng từ đã được điều phối cho nhân viên, kho tiếp nhận và số lượng thực nhận.</p>
     </div>
 </div>
 
@@ -164,6 +164,7 @@ $canImportFinished = $isAdmin || in_array(
             method="post"
             action="<?= BASE_URL ?>/imports/save"
         >
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars(Auth::csrf('import'),ENT_QUOTES,'UTF-8') ?>">
             <input type="hidden" name="type" value="<?= htmlspecialchars($type, ENT_QUOTES, 'UTF-8') ?>">
             <input
                 type="hidden"
@@ -225,6 +226,8 @@ $canImportFinished = $isAdmin || in_array(
                             <th>Đã nhập</th>
                             <th>Còn được nhập</th>
                             <?php endif; ?>
+                            <th>Yêu cầu / Kho đã giao</th>
+                            <?php if ($type==='THANH_PHAM'): ?><th>Hạn sử dụng</th><?php endif; ?>
                             <th>Vị trí lưu trữ</th>
                             <th>Số lượng thực nhận</th>
                         </tr>
@@ -234,7 +237,7 @@ $canImportFinished = $isAdmin || in_array(
     <?php if (empty($details)): ?>
 
         <tr>
-            <td colspan="<?= $type === 'NGUYEN_LIEU' ? 9 : 8 ?>" style="text-align:center">
+            <td colspan="<?= $type === 'NGUYEN_LIEU' ? 10 : 10 ?>" style="text-align:center">
                 <?php if (empty($sourceId)): ?>
                     Chọn chứng từ nguồn rồi nhấn “Xem hàng hóa”.
                 <?php elseif ($type === 'NGUYEN_LIEU'): ?>
@@ -267,9 +270,11 @@ $canImportFinished = $isAdmin || in_array(
                 <td><?= number_format($qtyTotal, 2) ?></td>
                 <td><?= number_format($qtyReceived, 2) ?></td>
                 <td><?= number_format($soLuongConLai, 2) ?></td>
+                <td><?= htmlspecialchars(($item['MaYeuCauNhap']??'').' / '.($item['KhoDieuPhoi']??'')) ?></td>
+                <?php if(!$isRaw): ?><td><input class="form-control" type="date" min="<?= date('Y-m-d') ?>" name="expiries[<?= htmlspecialchars($rowKey,ENT_QUOTES,'UTF-8') ?>]" aria-label="Hạn sử dụng thực tế"></td><?php endif; ?>
                 <td>
                     <select class="form-control location-select"
-                            name="locations[<?= htmlspecialchars($rowKey, ENT_QUOTES, 'UTF-8') ?>]" required>
+                            name="locations[<?= htmlspecialchars($rowKey, ENT_QUOTES, 'UTF-8') ?>]">
                         <option value="">-- Chọn vị trí --</option>
                         <?php foreach ($locations as $location): ?>
                             <option value="<?= htmlspecialchars($location['MaViTri'], ENT_QUOTES, 'UTF-8') ?>"
@@ -297,7 +302,6 @@ $canImportFinished = $isAdmin || in_array(
                         step="0.01"
                         value=""
                         data-max="<?= $soLuongConLai ?>"
-                        required
                     >
 
                     <div

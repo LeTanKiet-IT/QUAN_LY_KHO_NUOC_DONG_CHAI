@@ -25,7 +25,7 @@ foreach ($lots as $lot) { if (!$lot['HanSuDung']) { $hasUnknownExpiry = true; } 
             <div><button type="submit" class="export-button">Xem yêu cầu</button></div>
         </form>
         <?php if (!$requests): ?>
-        <p class="export-warning">Chưa có yêu cầu xuất đủ điều kiện. FR17 không tự tạo yêu cầu mẫu; cần nhập yêu cầu thực tế vào bảng <code>yeu_cau_xuat_kho</code> trước khi lập phiếu.</p>
+        <p class="export-warning">Chưa có yêu cầu xuất đủ điều kiện. Hãy tiếp nhận và điều phối yêu cầu tại FR14 trước khi lập phiếu.</p>
         <?php endif; ?>
 
         <?php if ($selected): ?>
@@ -52,7 +52,7 @@ foreach ($lots as $lot) { if (!$lot['HanSuDung']) { $hasUnknownExpiry = true; } 
                 </tbody>
             </table></div>
             <?php if ($hasUnknownExpiry): ?>
-            <p class="export-warning">Có lô thiếu HSD. Cần cập nhật HSD thực tế trên MySQL trước khi xuất, để bảo đảm đúng FEFO.</p>
+            <p class="export-warning">Có lô thiếu HSD và không được xuất. FEFO chỉ gợi ý trong các lô có HSD hợp lệ.</p>
             <?php endif; ?>
 
             <h2>Thông tin phiếu xuất kho</h2>

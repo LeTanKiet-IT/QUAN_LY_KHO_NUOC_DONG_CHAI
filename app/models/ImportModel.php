@@ -18,13 +18,7 @@ class ImportModel
  */
     public function getActiveWarehouses(string $type): array
     {
-        $warehouseId = match ($type) {
-            'NGUYEN_LIEU' => 'KHO01',
-            'THANH_PHAM'  => 'KHO02',
-            default => throw new InvalidArgumentException(
-                'Loại nhập kho không hợp lệ.'
-            ),
-        };
+        if (!in_array($type,['NGUYEN_LIEU','THANH_PHAM'],true)) throw new InvalidArgumentException('Loại nhập không hợp lệ.');
 
         $sql = "SELECT
                     k.MaKho,
@@ -38,11 +32,11 @@ class ImportModel
                     FROM ton_kho
                     GROUP BY MaKho
                 ) t ON t.MaKho = k.MaKho
-                WHERE k.MaKho = ?
+                WHERE k.LoaiKho IN (?,'HON_HOP')
                 AND k.TrangThai = 'ACTIVE'";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$warehouseId]);
+        $stmt->execute([$type]);
 
         return $stmt->fetchAll();
     }
@@ -154,12 +148,35 @@ class ImportModel
  * Lưu phiếu nhập. Dữ liệu nguyên liệu được gửi theo MaLo;
  * dữ liệu thành phẩm vẫn gửi theo MaChiTietNguon như luồng cũ.
  */
+public function assignedImports(string $type,string $userId,bool $admin): array
+{
+    $sql="SELECT y.*,y.SoLuongYeuCau-y.SoLuongDaNhap AS ConLai FROM yeu_cau_nhap_kho y JOIN hang_hoa h ON h.MaHang=y.MaHang
+          WHERE h.LoaiHang=? AND y.TrangThai IN ('DA_DIEU_PHOI','DANG_NHAP') AND y.SoLuongYeuCau>y.SoLuongDaNhap";
+    $args=[$type]; if(!$admin){$sql.=' AND y.MaNhanVienDuocGiao=?';$args[]=$userId;}
+    $s=$this->db->prepare($sql);$s->execute($args);return $s->fetchAll();
+}
+private function consumeAssignment(string $source,string $item,?string $lot,string $warehouse,string $user,float $qty): string
+{
+    $s=$this->db->prepare("SELECT * FROM yeu_cau_nhap_kho WHERE MaChungTu=? AND MaHang=? AND MaLo <=> ? AND MaKho=? AND TrangThai IN ('DA_DIEU_PHOI','DANG_NHAP') AND SoLuongYeuCau>SoLuongDaNhap FOR UPDATE");
+    $s->execute([$source,$item,$lot,$warehouse]);$rows=$s->fetchAll();
+    $admin=(Auth::user()['MaVaiTro']??'')==='ADMIN';
+    $rows=array_values(array_filter($rows,static fn($r)=>$admin||$r['MaNhanVienDuocGiao']===$user));
+    if(count($rows)!==1)throw new RuntimeException('Không có yêu cầu nhập đã điều phối duy nhất cho hàng/lô, kho và nhân viên này.');
+    $r=$rows[0];$remaining=round((float)$r['SoLuongYeuCau']-(float)$r['SoLuongDaNhap'],2);
+    if($qty>$remaining+0.00001)throw new RuntimeException('Số lượng nhập vượt yêu cầu đã điều phối.');
+    $status=abs($qty-$remaining)<0.00001?'HOAN_THANH':'DANG_NHAP';
+    $s=$this->db->prepare('UPDATE yeu_cau_nhap_kho SET SoLuongDaNhap=SoLuongDaNhap+?,TrangThai=? WHERE MaYeuCau=?');$s->execute([$qty,$status,$r['MaYeuCau']]);
+    return $r['MaYeuCau'];
+}
+
 public function saveImport(
     string $sourceId,
     string $warehouseId,
     string $userId,
     array $quantities,
-    array $locations
+    array $locations,
+    array $expiries,
+    string $type
 ): string {
     $keys = array_map('strval', array_keys($quantities));
     $isLotPayload = !empty($keys) && count(array_filter(
@@ -167,6 +184,7 @@ public function saveImport(
         static fn($key) => str_starts_with($key, 'LO')
     )) === count($keys);
 
+    if (($type === 'NGUYEN_LIEU') !== $isLotPayload) throw new InvalidArgumentException('Dữ liệu không khớp loại nhập.');
     if ($isLotPayload) {
         return $this->saveRawMaterialLotImport(
             $sourceId, $warehouseId, $userId, $quantities, $locations
@@ -174,7 +192,7 @@ public function saveImport(
     }
 
     return $this->saveFinishedOrSourceImport(
-        $sourceId, $warehouseId, $userId, $quantities, $locations
+        $sourceId, $warehouseId, $userId, $quantities, $locations, $expiries
     );
 }
 
@@ -201,11 +219,11 @@ private function saveRawMaterialLotImport(
             throw new RuntimeException('Chứng từ nguồn nguyên liệu chưa đủ điều kiện nhập.');
         }
 
-        $stmt = $this->db->prepare("SELECT MaKho, SucChua FROM kho
+        $stmt = $this->db->prepare("SELECT MaKho, SucChua, LoaiKho FROM kho
             WHERE MaKho = ? AND TrangThai = 'ACTIVE' FOR UPDATE");
         $stmt->execute([$warehouseId]);
         $warehouse = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$warehouse) throw new RuntimeException('Kho không tồn tại hoặc đã bị khóa.');
+        if (!$warehouse || !in_array($warehouse['LoaiKho'],['NGUYEN_LIEU','HON_HOP'],true)) throw new RuntimeException('Kho nguyên liệu không phù hợp.');
 
         $stmt = $this->db->prepare("SELECT MaTaiKhoan FROM tai_khoan
             WHERE MaTaiKhoan = ? AND TrangThai = 'ACTIVE'");
@@ -217,12 +235,12 @@ private function saveRawMaterialLotImport(
         foreach ($quantities as $lotId => $rawQty) {
             $lotId = (string)$lotId;
             if ($rawQty === '' || $rawQty === null) continue;
-            if (!is_numeric($rawQty) || (float)$rawQty <= 0) {
+            if (!is_scalar($rawQty) || !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D',(string)$rawQty) || (float)$rawQty <= 0) {
                 throw new RuntimeException('Số lượng nhập của mỗi lô phải lớn hơn 0.');
             }
             $qty = round((float)$rawQty, 2);
             $stmt = $this->db->prepare("SELECT l.MaLo,l.MaHang,l.MaPhieuNhap,l.SoLuongNhap,
-                    l.SoLuongDaNhapKho,l.TrangThai,h.TenHang,h.LoaiHang,h.TrangThai AS TrangThaiHang,
+                    l.SoLuongDaNhapKho,l.TrangThai,l.HanSuDung,h.TenHang,h.LoaiHang,h.TrangThai AS TrangThaiHang,
                     origin.MaChungTu AS ChungTuGoc,
                     (SELECT c0.MaChiTietNguon FROM chi_tiet_phieu_nhap c0
                      WHERE c0.MaPhieuNhap=l.MaPhieuNhap AND c0.MaHang=l.MaHang
@@ -240,6 +258,7 @@ private function saveRawMaterialLotImport(
             if ($lot['ChungTuGoc'] !== $sourceId) {
                 throw new RuntimeException("Lô {$lotId} không thuộc chứng từ nguồn đang chọn.");
             }
+            if ($lot['HanSuDung'] && $lot['HanSuDung'] < date('Y-m-d')) throw new RuntimeException('Lô đã hết hạn.');
             $remaining = (float)$lot['SoLuongNhap'] - (float)$lot['SoLuongDaNhapKho'];
             if ($remaining <= 0 || $qty > $remaining + 0.00001) {
                 throw new RuntimeException("Số lượng nhập lô {$lotId} vượt lượng còn được nhập ({$remaining}).");
@@ -253,7 +272,8 @@ private function saveRawMaterialLotImport(
             if (empty($lot['MaChiTietNguon'])) {
                 throw new RuntimeException("Không xác định được chi tiết chứng từ nguồn của lô {$lotId}; cần bổ sung truy vết trước khi nhập.");
             }
-            $items[] = ['lotId'=>$lotId,'maHang'=>$lot['MaHang'],'detailId'=>$lot['MaChiTietNguon'],
+            $requestId=$this->consumeAssignment($sourceId,$lot['MaHang'],$lotId,$warehouseId,$userId,$qty);
+            $items[] = ['requestId'=>$requestId,'lotId'=>$lotId,'maHang'=>$lot['MaHang'],'detailId'=>$lot['MaChiTietNguon'],
                 'quantity'=>$qty,'locationId'=>$locationId];
             $total += $qty;
         }
@@ -273,22 +293,22 @@ private function saveRawMaterialLotImport(
 
         foreach ($items as $item) {
             $stmt = $this->db->prepare("INSERT INTO chi_tiet_phieu_nhap
-                (MaPhieuNhap,MaHang,MaChiTietNguon,MaLo,SoLuong,MaViTri)
-                VALUES (?,?,?,?,?,?)");
+                (MaPhieuNhap,MaHang,MaChiTietNguon,MaLo,SoLuong,MaViTri,MaYeuCauNhap)
+                VALUES (?,?,?,?,?,?,?)");
             $stmt->execute([$importId,$item['maHang'],$item['detailId'],$item['lotId'],
-                $item['quantity'],$item['locationId']]);
+                $item['quantity'],$item['locationId'],$item['requestId']]);
 
             $stmt = $this->db->prepare("UPDATE lo_hang SET SoLuongDaNhapKho=SoLuongDaNhapKho+?
                 WHERE MaLo=? AND SoLuongDaNhapKho+? <= SoLuongNhap");
             $stmt->execute([$item['quantity'],$item['lotId'],$item['quantity']]);
             if ($stmt->rowCount() !== 1) throw new RuntimeException('Không thể cập nhật lượng đã nhập của lô '.$item['lotId']);
 
-            $stmt = $this->db->prepare("INSERT INTO ton_kho (MaKho,MaHang,SoLuongTon) VALUES (?,?,?)
-                ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon)");
-            $stmt->execute([$warehouseId,$item['maHang'],$item['quantity']]);
-            $stmt = $this->db->prepare("INSERT INTO ton_kho_vi_tri (MaKho,MaViTri,MaHang,SoLuongTon)
-                VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon)");
-            $stmt->execute([$warehouseId,$item['locationId'],$item['maHang'],$item['quantity']]);
+            $done=$this->db->prepare("UPDATE lo_hang SET TrangThai='DA_NHAP_KHO' WHERE MaLo=? AND SoLuongDaNhapKho=SoLuongNhap");
+            $done->execute([$item['lotId']]);
+            $stmt=$this->db->prepare('UPDATE chi_tiet_chung_tu_nguon SET SoLuongDaNhap=SoLuongDaNhap+? WHERE MaChiTiet=? AND SoLuongDaNhap+?<=SoLuong');
+            $stmt->execute([$item['quantity'],$item['detailId'],$item['quantity']]);
+            if($stmt->rowCount()!==1)throw new RuntimeException('Vượt số lượng còn lại của chứng từ nguồn.');
+            StockLedger::change($this->db,$item['lotId'],$warehouseId,$item['locationId'],$item['maHang'],(float)$item['quantity']);
         }
 
         $stmt = $this->db->prepare("INSERT INTO lich_su_thao_tac
@@ -308,7 +328,8 @@ private function saveFinishedOrSourceImport(
     string $warehouseId,
     string $userId,
     array $quantities,
-    array $locations
+    array $locations,
+    array $expiries
 ): string {
     if (
         $sourceId === ''
@@ -340,6 +361,7 @@ private function saveFinishedOrSourceImport(
         }
 
         $type = $source['LoaiNhap'];
+        if($type!=='THANH_PHAM')throw new RuntimeException('Nhập nguyên liệu phải chọn lô đã kiểm định.');
 
         $eligible =
             ($type === 'NGUYEN_LIEU'
@@ -357,7 +379,7 @@ private function saveFinishedOrSourceImport(
 
         // 2. Kiểm tra kho tiếp nhận.
         $stmt = $this->db->prepare("
-            SELECT MaKho, SucChua
+            SELECT MaKho, SucChua, LoaiKho
             FROM kho
             WHERE MaKho = ? AND TrangThai = 'ACTIVE'
             FOR UPDATE
@@ -365,7 +387,7 @@ private function saveFinishedOrSourceImport(
         $stmt->execute([$warehouseId]);
         $warehouse = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$warehouse) {
+        if (!$warehouse || !in_array($warehouse['LoaiKho'],['THANH_PHAM','HON_HOP'],true)) {
             throw new RuntimeException(
                 'Kho không tồn tại hoặc đã bị khóa.'
             );
@@ -435,7 +457,7 @@ private function saveFinishedOrSourceImport(
             }
 
             if (
-                !is_numeric($rawQuantity)
+                !is_scalar($rawQuantity) || !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D',(string)$rawQuantity)
                 || (float)$rawQuantity <= 0
             ) {
                 throw new RuntimeException(
@@ -488,7 +510,12 @@ private function saveFinishedOrSourceImport(
                 );
             }
 
+            $expiry=trim((string)($expiries[$detailId]??''));
+            $date=DateTime::createFromFormat('!Y-m-d',$expiry);
+            if(!$date || $date->format('Y-m-d')!==$expiry || $expiry<date('Y-m-d'))throw new RuntimeException('Cần nhập hạn sử dụng thực tế, còn hạn, cho thành phẩm.');
+            $requestId=$this->consumeAssignment($sourceId,$row['MaHang'],null,$warehouseId,$userId,$quantity);
             $items[] = [
+                'requestId'=>$requestId, 'expiry'=>$expiry,
                 'detailId' => $detailId,
                 'maHang' => $row['MaHang'],
                 'quantity' => $quantity,
@@ -543,66 +570,12 @@ private function saveFinishedOrSourceImport(
         // 8. Lưu chi tiết, vị trí, lô hàng và tồn kho.
         foreach ($items as $item) {
 
-            // 8.1. Lưu chi tiết phiếu nhập và vị trí.
-            $stmt = $this->db->prepare("
-                INSERT INTO chi_tiet_phieu_nhap
-                    (MaPhieuNhap, MaHang, MaChiTietNguon,
-                     SoLuong, MaViTri)
-                VALUES (?, ?, ?, ?, ?)
-            ");
-            $stmt->execute([
-                $importId,
-                $item['maHang'],
-                $item['detailId'],
-                $item['quantity'],
-                $item['locationId']
-            ]);
-
-            // 8.2. Tạo lô hàng.
-            $lotId = 'LO' . date('YmdHis')
-                . strtoupper(bin2hex(random_bytes(3)));
-
-            $stmt = $this->db->prepare("
-                INSERT INTO lo_hang
-                    (MaLo, MaHang, MaPhieuNhap,
-                     SoLuongNhap, TrangThai)
-                VALUES (?, ?, ?, ?, 'DA_NHAP_KHO')
-            ");
-            $stmt->execute([
-                $lotId,
-                $item['maHang'],
-                $importId,
-                $item['quantity']
-            ]);
-
-            // 8.3. Cập nhật tồn kho tổng.
-            $stmt = $this->db->prepare("
-                INSERT INTO ton_kho
-                    (MaKho, MaHang, SoLuongTon)
-                VALUES (?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    SoLuongTon = SoLuongTon + VALUES(SoLuongTon)
-            ");
-            $stmt->execute([
-                $warehouseId,
-                $item['maHang'],
-                $item['quantity']
-            ]);
-
-            // 8.4. Cập nhật tồn kho theo vị trí.
-            $stmt = $this->db->prepare("
-                INSERT INTO ton_kho_vi_tri
-                    (MaKho, MaViTri, MaHang, SoLuongTon)
-                VALUES (?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    SoLuongTon = SoLuongTon + VALUES(SoLuongTon)
-            ");
-            $stmt->execute([
-                $warehouseId,
-                $item['locationId'],
-                $item['maHang'],
-                $item['quantity']
-            ]);
+            $lotId='LO'.date('YmdHis').strtoupper(bin2hex(random_bytes(3)));
+            $stmt=$this->db->prepare("INSERT INTO lo_hang(MaLo,MaHang,MaPhieuNhap,SoLuongNhap,SoLuongDaNhapKho,HanSuDung,TrangThai) VALUES(?,?,?,?,?,?,'DA_NHAP_KHO')");
+            $stmt->execute([$lotId,$item['maHang'],$importId,$item['quantity'],$item['quantity'],$item['expiry']]);
+            $stmt=$this->db->prepare('INSERT INTO chi_tiet_phieu_nhap(MaPhieuNhap,MaHang,MaChiTietNguon,MaLo,SoLuong,MaViTri,MaYeuCauNhap) VALUES(?,?,?,?,?,?,?)');
+            $stmt->execute([$importId,$item['maHang'],$item['detailId'],$lotId,$item['quantity'],$item['locationId'],$item['requestId']]);
+            StockLedger::change($this->db,$lotId,$warehouseId,$item['locationId'],$item['maHang'],(float)$item['quantity']);
 
             // 8.5. Cập nhật số lượng đã nhập của chứng từ.
             $stmt = $this->db->prepare("

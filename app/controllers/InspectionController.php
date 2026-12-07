@@ -4,7 +4,7 @@ class InspectionController
 {
     public function index(): void
     {
-        Auth::loginRequired();
+        Auth::allow('KIEMDINH_QUANLY');
 
         $model = new InspectionModel();
 
@@ -22,7 +22,7 @@ class InspectionController
 
     public function detail(): void
     {
-        Auth::loginRequired();
+        Auth::allow('KIEMDINH_QUANLY');
 
         $maLo = trim($_GET['id'] ?? '');
 
@@ -57,21 +57,23 @@ class InspectionController
     }
     public function save(): void
     {
-        Auth::loginRequired();
+        Auth::allow('KIEMDINH_QUANLY');
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: ' . BASE_URL . '/inspection');
             exit;
         }
 
+        Auth::verifyCsrf('inspection');
         $lotId = trim($_POST['MaLo'] ?? '');
+        $criteria = trim((string)($_POST['ThongSoKiemDinh'] ?? ''));
         $result = trim($_POST['KetQua'] ?? '');
         $note = trim($_POST['GhiChu'] ?? '');
 
         $user = Auth::user();
         $userId = $user['MaTaiKhoan'] ?? '';
 
-        if ($lotId === '' || $result === '' || $userId === '') {
+        if ($lotId === '' || $result === '' || $userId === '' || $criteria === '' || mb_strlen($criteria)>4000) {
             $_SESSION['flash'] = [
                 'type' => 'error',
                 'message' => 'Vui lòng nhập đầy đủ thông tin kiểm định.'
@@ -90,7 +92,8 @@ class InspectionController
                 $lotId,
                 $result,
                 $note,
-                $userId
+                $userId,
+                $criteria
             );
 
             $_SESSION['flash'] = [

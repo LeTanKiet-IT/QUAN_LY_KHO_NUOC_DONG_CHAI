@@ -54,6 +54,7 @@ $routes = [
     // BEGIN FR14_FR15_FR19_MY_OANH
     'GET /dispatch' => [DispatchController::class, 'index'],
     'POST /dispatch/save' => [DispatchController::class, 'save'],
+    'POST /dispatch/create' => [DispatchController::class, 'create'],
     'GET /movements' => [MovementController::class, 'index'],
     'GET /prints/preview' => [PrintVoucherController::class, 'preview'],
     'POST /prints/request' => [PrintVoucherController::class, 'request'],

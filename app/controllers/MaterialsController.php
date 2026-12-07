@@ -1,7 +1,7 @@
 <?php
 class MaterialsController extends BaseController
 {
-    private function permission(): void { Auth::allow('NHAP_NGUYENLIEU'); }
+    private function permission(): void { Auth::allow('NGUYENLIEU_QUANLY'); }
 
     public function index(): void
     {

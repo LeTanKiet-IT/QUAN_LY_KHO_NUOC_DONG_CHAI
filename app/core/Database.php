@@ -20,6 +20,8 @@ class Database
                     PDO::ATTR_EMULATE_PREPARES   => false,
                 ]
             );
+            self::$db->exec("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED");
+            self::$db->exec("SET time_zone = '+07:00'");
         }
 
         return self::$db;

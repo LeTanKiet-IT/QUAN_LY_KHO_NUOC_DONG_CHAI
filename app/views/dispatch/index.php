@@ -41,7 +41,7 @@ $canDispatch=$selected!==null;
  <div class="panel-title">Thông tin điều phối · <?= $h($selected['MaYeuCau']) ?></div>
  <p class="hint">Hàng hóa: <strong><?= $h($selected['TenHang']) ?></strong> (<?= $h($selected['MaHang']) ?>).
   Yêu cầu <?= $fmt($selected['SoLuongYeuCau']) ?> <?= $h($selected['DonViTinh']) ?>.
-  <?= $selected['Loai']==='NHAP' ? 'Nhập từ chứng từ '.$h($selected['MaChungTu']) : 'Xuất thành phẩm từ kho có tồn phù hợp.' ?></p>
+  <?= $selected['Loai']==='NHAP' ? 'Nhập từ chứng từ '.$h($selected['MaChungTu']).' · Lô: '.$h($selected['MaLo']?:'Tạo khi nhập') : 'Xuất thành phẩm từ kho có tồn phù hợp.' ?></p>
  <form method="post" action="<?= BASE_URL ?>/dispatch/save" onsubmit="return confirm('Xác nhận điều phối đến kho và nhân viên đã chọn?')">
   <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
   <input type="hidden" name="kind" value="<?= $h($selected['Loai']) ?>">
@@ -66,4 +66,23 @@ $canDispatch=$selected!==null;
  </form>
 </section>
 <?php elseif($selectedId!==''&&!$error):?><div class="flash error">Yêu cầu không tồn tại trong danh sách có thể điều phối.</div><?php endif;?>
-<p class="hint">Yêu cầu xuất đã điều phối xuất hiện tại trang <a href="<?= BASE_URL ?>/exports">Lập phiếu xuất kho</a> của nhân viên được giao. Yêu cầu nhập được lưu để phục vụ bước nhập kho; cách liên kết với FR16 cần được nhóm xác nhận trước khi bắt buộc hóa.</p>
+<p class="hint">Yêu cầu xuất đã điều phối xuất hiện tại trang <a href="<?= BASE_URL ?>/exports">Lập phiếu xuất kho</a> của nhân viên được giao. Yêu cầu nhập đã giao xuất hiện trong FR16 theo đúng kho, hàng/lô và nhân viên được giao.</p>
+
+<?php if(!$error): ?>
+<section class="panel domdom-panel">
+ <div class="panel-title">Tiếp nhận yêu cầu từ chứng từ nguồn</div>
+ <p class="hint">Ghi nhận yêu cầu nghiệp vụ, không tự tăng hoặc giảm tồn. Yêu cầu xuất lấy từ chứng từ bên ngoài phạm vi bán hàng của hệ thống.</p>
+ <details><summary><strong>Tiếp nhận yêu cầu nhập</strong></summary>
+ <form method="post" action="<?= BASE_URL ?>/dispatch/create" class="domdom-filters" style="margin-top:12px">
+ <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="kind" value="NHAP">
+ <label>Chứng từ – mặt hàng – lô <select name="candidate" required><option value="">-- Chọn --</option><?php foreach($candidates as $c): ?><option value="<?= $h($c['MaChungTu'].'|'.$c['MaHang'].'|'.($c['MaLo']??'')) ?>"><?= $h($c['MaChungTu'].' – '.$c['TenHang'].' – '.($c['MaLo']??'Tạo lô khi nhập').' – còn '.$c['ConLai'].' '.$c['DonViTinh']) ?></option><?php endforeach; ?></select></label>
+ <label>Số lượng yêu cầu <input type="number" name="quantity" min="0.01" step="0.01" required></label><button class="btn btn-primary">Tiếp nhận nhập</button>
+ </form></details>
+ <details style="margin-top:16px"><summary><strong>Tiếp nhận yêu cầu xuất</strong></summary>
+ <form method="post" action="<?= BASE_URL ?>/dispatch/create" class="domdom-filters" style="margin-top:12px">
+ <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="kind" value="XUAT">
+ <label>Thành phẩm <select name="item" required><option value="">-- Chọn --</option><?php foreach($products as $product): ?><option value="<?= $h($product['MaHang']) ?>"><?= $h($product['TenHang'].' ('.$product['DonViTinh'].')') ?></option><?php endforeach; ?></select></label>
+ <label>Số lượng <input type="number" name="quantity" min="0.01" step="0.01" required></label><label>Người nhận <input name="recipient" maxlength="120" required></label><label>Mã chứng từ <input name="reference" maxlength="50" required></label><button class="btn btn-primary">Tiếp nhận xuất</button>
+ </form></details>
+</section>
+<?php endif; ?>

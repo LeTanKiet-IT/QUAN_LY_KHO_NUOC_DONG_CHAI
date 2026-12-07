@@ -104,6 +104,9 @@ $lineLabels = [
                                     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
                                     <input type="hidden" name="id" value="<?= $h($detail['MaChiTietKiemKe']) ?>">
                                     <input type="hidden" name="action" value="apply">
+                                    <label>Lô / vị trí kiểm đếm thực tế</label>
+                                    <select class="select" name="lot_position" required><option value="">-- Chọn lô / vị trí --</option><?php foreach(($detail['lotPositions']??[]) as $lp): ?><option value="<?= $h($lp['MaLo'].'|'.$lp['MaViTri']) ?>"><?= $h($lp['MaLo'].' / '.$lp['TenViTri'].' (tồn '.$lp['SoLuongTon'].')') ?></option><?php endforeach; ?></select>
+                                    <?php if(empty($detail['lotPositions'])): ?><p class="hint">Chưa có lô/vị trí xác định; cần đối soát trước khi cập nhật.</p><?php endif; ?>
                                     <button class="btn btn-primary btn-sm" type="submit">Cập nhật tồn kho</button>
                                 </form>
                             <?php endif; ?>
