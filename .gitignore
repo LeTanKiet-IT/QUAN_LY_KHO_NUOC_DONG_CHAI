@@ -6,3 +6,5 @@ Thumbs.db
 # FR10 - tep bao cao da xuat
 /storage/reports/*
 !/storage/reports/.gitkeep
+
+.backup*/
