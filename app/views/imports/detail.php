@@ -253,3 +253,12 @@
     }
 }
 </style>
+
+
+<!-- BEGIN FR19_PRINT_MY_OANH -->
+<div class="panel" style="margin-top:16px">
+    <a class="btn btn-primary" target="_blank" rel="noopener" href="<?= BASE_URL ?>/prints/preview?type=NHAP&amp;id=<?= rawurlencode((string)$import['MaPhieuNhap']) ?>">
+       Xem trước / In phiếu nhập
+    </a>
+</div>
+<!-- END FR19_PRINT_MY_OANH -->

@@ -51,6 +51,23 @@ $key = $_SERVER['REQUEST_METHOD'] . ' ' . $path;
 // ==================================================
 
 $routes = [
+    // BEGIN FR14_FR15_FR19_MY_OANH
+    'GET /dispatch' => [DispatchController::class, 'index'],
+    'POST /dispatch/save' => [DispatchController::class, 'save'],
+    'GET /movements' => [MovementController::class, 'index'],
+    'GET /prints/preview' => [PrintVoucherController::class, 'preview'],
+    'POST /prints/request' => [PrintVoucherController::class, 'request'],
+    // END FR14_FR15_FR19_MY_OANH
+
+
+
+    // BEGIN UC_WAREHOUSE_MY_OANH
+    'GET /warehouses' => [WarehouseController::class, 'index'],
+    'POST /warehouses/save' => [WarehouseController::class, 'save'],
+    'POST /warehouses/delete' => [WarehouseController::class, 'delete'],
+    // END UC_WAREHOUSE_MY_OANH
+
+
 
     // Trang chủ
     'GET /' => [

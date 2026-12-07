@@ -1,0 +1,22 @@
+/* FR14 - FR15: thống nhất với giao diện kho nước suối; scoped để không ảnh hưởng module khác. */
+.domdom-panel{border:1px solid #d9e7f2;border-radius:16px;background:#fff;padding:24px;margin-bottom:20px;box-shadow:0 6px 22px rgba(35,84,127,.05)}
+.domdom-panel .panel-title{color:#123a5c;font-weight:750;font-size:18px;margin:0 0 18px}
+.domdom-filters{display:flex;align-items:end;flex-wrap:wrap;gap:14px;margin:12px 0 16px}
+.domdom-filters label{display:flex;flex-direction:column;min-width:165px;flex:1;gap:6px;color:#294967;font-size:13px;font-weight:650}
+.domdom-filters label select,.domdom-filters label input{width:100%;height:43px;border:1px solid #cbdceb;border-radius:9px;background:white;padding:9px 12px;color:#173551;font:inherit;font-weight:500}
+.domdom-filters label:focus-within select,.domdom-filters label:focus-within input{outline:2px solid #a1d8f3;outline-offset:1px}
+.domdom-filters .btn{height:43px;white-space:nowrap;text-decoration:none}
+.domdom-table{width:100%;border-collapse:collapse;min-width:700px;font-size:13px}
+.domdom-table th{background:#f2f8fc;color:#365c76;text-align:left;text-transform:uppercase;font-size:11px;letter-spacing:.035em;padding:13px;border-bottom:1px solid #dce8f0;white-space:nowrap}
+.domdom-table td{padding:13px;border-bottom:1px solid #e2ebf3;vertical-align:middle;color:#27445b}
+.domdom-table td strong{color:#133855}.domdom-table td small{display:block;margin-top:3px;color:#6f8598;font-size:12px}
+.domdom-chip{display:inline-block;white-space:nowrap;padding:6px 10px;border-radius:99px;font-weight:700;font-size:12px}
+.domdom-chip.warning{background:#fff2db;color:#9b6011}.domdom-chip.success{background:#dbf8e9;color:#087347}
+.domdom-empty{background:#f5f9fc;border:1px dashed #c6dcea;padding:20px;border-radius:10px;color:#476987}
+.domdom-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:0 0 20px}
+.domdom-stat{background:#fff;border:1px solid #d9e7f2;border-radius:14px;padding:19px 20px;box-shadow:0 5px 17px #2765a20a}
+.domdom-stat small{display:block;color:#637f97;font-weight:650;font-size:12px}.domdom-stat strong{font-size:29px;color:#12669b}
+.domdom-inline-detail summary{color:#0d6cb0;cursor:pointer;white-space:nowrap;font-weight:650}
+.domdom-inline-detail div{width:290px;max-width:80vw;white-space:normal;background:#f8fcff;border:1px solid #d6e8f4;padding:12px;border-radius:10px;line-height:1.8;box-shadow:0 5px 15px #1138561a;margin-top:7px}
+.domdom-panel p.hint,.domdom-panel .hint{font-size:12px;color:#6b849b;margin:14px 0}
+@media(max-width:800px){.domdom-panel{padding:15px}.domdom-filters label{min-width:130px}.domdom-stats{grid-template-columns:1fr}.domdom-table{min-width:660px}}

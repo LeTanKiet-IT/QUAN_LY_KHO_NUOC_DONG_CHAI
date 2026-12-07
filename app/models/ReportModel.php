@@ -38,7 +38,6 @@ class ReportModel
                     ['key' => 'MaHang',     'label' => 'Mã hàng',        'w' => 9,  'xw' => 12, 'type' => 'text'],
                     ['key' => 'TenHang',    'label' => 'Tên hàng',       'w' => 26, 'xw' => 36, 'type' => 'text'],
                     ['key' => 'Loai',       'label' => 'Loại hàng',      'w' => 11, 'xw' => 13, 'type' => 'text'],
-                    ['key' => 'NhomHang',   'label' => 'Nhóm',           'w' => 10, 'xw' => 12, 'type' => 'text'],
                     ['key' => 'DonViTinh',  'label' => 'ĐVT',            'w' => 7,  'xw' => 9,  'type' => 'text'],
                     ['key' => 'NhapTrongKy', 'label' => 'Nhập trong kỳ', 'w' => 12, 'xw' => 15, 'type' => 'num', 'align' => 'R'],
                     ['key' => 'XuatTrongKy', 'label' => 'Xuất trong kỳ', 'w' => 12, 'xw' => 15, 'type' => 'num', 'align' => 'R'],
@@ -110,7 +109,7 @@ class ReportModel
         $end = date('Y-m-d', strtotime($to . ' +1 day')) . ' 00:00:00';
 
         if ($type === 'TON_KHO') {
-            $sql = "SELECT k.TenKho, h.MaHang, h.TenHang, h.LoaiHang, h.NhomHang, h.DonViTinh, tk.SoLuongTon,
+            $sql = "SELECT k.TenKho, h.MaHang, h.TenHang, h.LoaiHang, h.DonViTinh, tk.SoLuongTon,
                     COALESCE((SELECT SUM(ct.SoLuong) FROM chi_tiet_phieu_nhap ct JOIN phieu_nhap_kho pn ON pn.MaPhieuNhap=ct.MaPhieuNhap
                               WHERE pn.MaKho=tk.MaKho AND ct.MaHang=tk.MaHang AND pn.NgayNhap>=? AND pn.NgayNhap<?),0) AS NhapTrongKy,
                     COALESCE((SELECT SUM(px.SoLuongXuat) FROM phieu_xuat_kho px
@@ -149,7 +148,6 @@ class ReportModel
         $rows = $s->fetchAll();
         foreach ($rows as &$r) {
             $r['Loai'] = self::KIND[$r['LoaiHang'] ?? ($r['LoaiNhap'] ?? '')] ?? '';
-            $r['NhomHang'] = $r['NhomHang'] ?? '';
         }
         return $rows;
     }

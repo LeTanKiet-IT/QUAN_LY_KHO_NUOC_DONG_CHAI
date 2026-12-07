@@ -54,7 +54,7 @@ class PlanModel
     /** Dòng chi tiết kèm tồn kho (tổng các kho) và số lượng cần mua thêm dự kiến. */
     public function items(string $id): array
     {
-        $s = $this->db->prepare("SELECT d.MaHang, h.TenHang, h.DonViTinh, d.SoLuongCan, d.SoLuongNhuCau, d.GhiChu,
+        $s = $this->db->prepare("SELECT d.MaHang, h.TenHang, h.DonViTinh, d.SoLuongCan, d.SoLuongCan AS SoLuongNhuCau, d.GhiChu,
                 COALESCE((SELECT SUM(tk.SoLuongTon) FROM ton_kho tk WHERE tk.MaHang=d.MaHang),0) AS TonKho
             FROM chi_tiet_ke_hoach d JOIN hang_hoa h ON h.MaHang=d.MaHang WHERE d.MaKeHoach=? ORDER BY d.MaChiTiet");
         $s->execute([$id]);

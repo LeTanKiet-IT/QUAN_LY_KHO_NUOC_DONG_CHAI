@@ -1,0 +1,160 @@
+/* WATER WAREHOUSE UI · Nhóm Đom Đóm · progressive visual layer
+   CSS-only presentation changes, no business/SQL behavior. */
+:root{
+  --blue:#1677cb;--navy:#16324e;--bg:#f3f7fb;--line:#dde8f0;--muted:#718397;
+  --water:#0c9ab3;--deep:#112a44;--ink:#20344b;--sub:#6b8096;--surface:#fff;
+  --ring:0 0 0 3px rgba(22,119,203,.15);
+}
+html{scroll-behavior:smooth}
+body{color:var(--ink);background:var(--bg);font-size:14px;-webkit-font-smoothing:antialiased}
+a,button,input,select,textarea{-webkit-tap-highlight-color:transparent}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #1a8ecb;outline-offset:3px}
+::selection{background:#bceaf5;color:#0d304b}
+
+/* Identity & navigation */
+.topbar{position:relative;z-index:20;height:76px;min-height:76px;padding:0 clamp(16px,3vw,38px);background:#fff;border-bottom:1px solid #e2edf4;box-shadow:0 2px 14px rgba(20,57,86,.035)}
+.topbar .brand{display:flex;align-items:center;gap:13px;max-width:65%;font-weight:800;font-size:15px;line-height:1.35;letter-spacing:-.025em;color:#153654}
+.topbar .brand-mark,.water-brand-mark{width:43px;height:43px;min-width:43px;display:inline-grid;place-items:center;background:linear-gradient(140deg,#0b85d0,#20bfd2);color:white;border-radius:14px;font-size:23px;padding:0;box-shadow:0 9px 16px rgba(0,122,173,.17)}
+.top-user{gap:11px}.top-user .avatar{width:41px;height:41px;display:grid;place-items:center;padding:0;color:#087fa9;background:#e2f8fc;border:1px solid #c9ecf2;font-size:15px}
+.top-user .uname b{font-size:13px;color:#233b56}.top-user small{font-size:11px;margin-top:3px}
+.app-shell{min-height:calc(100vh - 130px);display:flex;align-items:stretch}
+.sidebar{width:260px;flex:0 0 260px;min-height:calc(100vh - 76px);height:calc(100vh - 76px);position:sticky;top:0;overflow-y:auto;overflow-x:hidden;background:#fff;border-right:1px solid #e3edf4;padding:21px 13px 13px;box-shadow:3px 0 16px rgba(18,52,83,.025);scrollbar-width:thin;scrollbar-color:#cfdde9 transparent}
+.sidebar .nav-label{font-size:10px;color:#8b9eb0;padding:7px 12px 10px;letter-spacing:1.35px;font-weight:800}
+.sidebar .nav-cluster{margin:0 0 7px;border:0;border-bottom:1px solid #eef3f7;padding:0 0 9px}
+.sidebar .nav-cluster:last-of-type{border-bottom:0}
+.sidebar .nav-cluster summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;color:#8293a4;font-size:10px;text-transform:uppercase;letter-spacing:1.15px;font-weight:800;padding:13px 10px 9px;border-radius:9px}
+.sidebar .nav-cluster summary::-webkit-details-marker{display:none}
+.sidebar .nav-cluster summary::after{content:'⌄';font-size:16px;line-height:1;transform:rotate(0);transition:transform .18s ease;color:#90a5b4}
+.sidebar .nav-cluster[open] summary::after{transform:rotate(180deg)}
+.sidebar .nav-cluster summary:hover{color:#1a6b9d;background:#f6fafc}
+.sidebar .nav-items{display:grid;gap:3px}
+.sidebar .nav-link{min-height:43px;margin:0;border-radius:11px;padding:9px 11px;display:flex;gap:11px;align-items:center;font-weight:600;font-size:12px;color:#536b80;transition:background .18s,color .18s,transform .18s;border:1px solid transparent;line-height:1.4}
+.sidebar .nav-link .ico{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;font-size:15px;color:#6f8b9f;border-radius:9px;background:#f5f8fb}
+.sidebar .nav-link .ico svg{width:17px;height:17px;stroke:currentColor}
+.sidebar .nav-link:hover{background:#f2f9fd;color:#096ea3;transform:translateX(2px)}
+.sidebar .nav-link.active{background:#eaf7fd;color:#0876ac;font-weight:800;border-color:#d3eef6}
+.sidebar .nav-link.active .ico{background:#d6f0f9;color:#0876ac}
+.sidebar [data-denied="true"]{display:none!important}
+.sidebar .sidebar-bottom{margin-top:12px;padding-top:12px;border-top:1px solid #e8eff4}
+.sidebar .sidebar-bottom .nav-link{width:100%;background:transparent;border:1px solid transparent;color:#647a90;text-align:left}
+.sidebar .sidebar-bottom .nav-link:hover{background:#fff1f1;border-color:#fee3e3;color:#b14a4a}
+.sidebar .water-side-caption{margin:12px 11px 3px;font-size:10px;color:#a0afbc;line-height:1.6}
+.mobile-nav-toggle{display:none;border:1px solid #dce9f1;border-radius:10px;padding:8px 11px;background:#fff;color:#0b648f;font-weight:700;align-items:center;gap:6px;cursor:pointer}
+
+/* Content, cards & action hierarchy */
+.main{flex:1;min-width:0;max-width:none;padding:clamp(20px,3vw,37px) clamp(17px,3.2vw,43px) 50px}
+.main > .page-heading,.main > .stat-grid,.main > .panel,.main > .filters,.main > .water-dash-hero,.main > .water-content,.main > .water-action-section{max-width:1460px}
+.page-heading{margin-bottom:25px;align-items:center;gap:22px}
+.page-heading h1{font-size:clamp(22px,2.4vw,29px);font-weight:800;line-height:1.28;letter-spacing:-.045em;color:#183650;margin-bottom:7px}
+.page-heading p{font-size:13px;color:#71859b;line-height:1.65}
+.panel,.stat{border:1px solid #e0eaf2;background:#fff;border-radius:17px;box-shadow:0 6px 22px rgba(30,65,102,.045);padding:22px;margin-bottom:19px}
+.panel-title h2{font-size:17px;font-weight:800;color:#213e59}
+.stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:26px}
+.stat{min-height:119px;display:flex;gap:17px;align-items:center;padding:21px 19px}
+.stat-icon{display:grid;place-items:center;min-width:51px;height:51px;padding:0;border-radius:15px;background:#e8f6fc;color:#0c86b0;font-size:24px}
+.stat small{font-size:12px;line-height:1.55;font-weight:600;color:#7c8ea0}
+.stat strong{font-size:29px;font-weight:800;color:#1a3b54;letter-spacing:-.05em;margin-top:4px}
+.btn,button.btn{min-height:40px;border-radius:10px;gap:8px;transition:transform .17s,box-shadow .17s,background .17s;padding:10px 15px;font-size:12px;line-height:1.5}
+.btn:hover,button.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(125deg,#087fc4,#0968b9);color:#fff;box-shadow:0 7px 14px rgba(7,108,188,.14)}
+.btn-primary:hover{background:linear-gradient(125deg,#0872b5,#085caa);color:#fff;box-shadow:0 9px 20px rgba(7,108,188,.19)}
+.btn-light,.btn-secondary{border:1px solid #dbe8f0!important;background:#fff;color:#355a74}
+.btn-danger{background:#fff0f0;color:#b94747}
+.filters{gap:11px}.field{gap:7px}.field label,label{color:#35536c;font-weight:700}
+.input,.select,.textarea,input[type="text"],input[type="number"],input[type="password"],input[type="email"],input[type="date"],input[type="datetime-local"],select,textarea{max-width:100%;border-radius:10px;border:1px solid #d4e3ed;background:#fff;color:#243e56;min-height:41px}
+.input,.select,.textarea{padding:10px 12px}
+.input:focus,.select:focus,.textarea:focus,input:focus,select:focus,textarea:focus{border-color:#43a3d4;box-shadow:var(--ring);outline:none}
+input[readonly],input[disabled],select:disabled{background:#f5f8fb;color:#687b8f;cursor:default}
+input[type="checkbox"],input[type="radio"]{accent-color:#1684ba}
+textarea{min-height:78px}
+.table-wrap{border:1px solid #e2ebf2;border-radius:13px;background:white;overflow:auto}
+table{border-collapse:separate;border-spacing:0;max-width:100%}
+th{background:#f5f9fc;color:#637b90;font-size:10px;letter-spacing:.45px;font-weight:800;padding:14px 15px;border-bottom:1px solid #dfe9f2}
+td{padding:13px 15px;border-bottom:1px solid #edf2f6;color:#344e64;font-size:12px;line-height:1.5}
+tbody tr:hover > td{background:#f8fcfe}
+.badge{font-weight:800;border-radius:8px;font-size:10px;padding:6px 10px;letter-spacing:.06px}
+.icon-btn{border-radius:9px;min-width:31px;min-height:31px;border-color:#e1eaf1}
+.flash{padding:13px 16px;border-radius:12px;margin-bottom:18px;border:1px solid transparent;line-height:1.65}
+.flash.success{background:#eaf9f1;border-color:#ccebdc;color:#15734e}
+.flash.error{background:#fff0f1;border-color:#f6d6db;color:#ab394b}
+.footer{padding:17px 36px;background:#fff;border-top:1px solid #e4edf3;color:#91a2b1;font-size:11px}
+
+/* Dashboard – numbers are the app's existing real defect statistics */
+.water-dash-hero{background:linear-gradient(118deg,#103b61 0%,#16658b 61%,#149cb2 100%);color:white;border-radius:22px;padding:31px 34px;position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:28px;box-shadow:0 12px 29px rgba(20,78,111,.12)}
+.water-dash-hero:after{content:'';width:390px;height:390px;position:absolute;right:-110px;top:-188px;border:1px solid rgba(255,255,255,.17);border-radius:50%;box-shadow:0 0 0 60px rgba(255,255,255,.045),0 0 0 123px rgba(255,255,255,.028);pointer-events:none}
+.water-dash-hero .water-hero-content{position:relative;z-index:2}
+.water-dash-hero .water-eyebrow{font-size:10px;letter-spacing:2px;color:#b6e8f5;font-weight:800;margin:0 0 11px}
+.water-dash-hero h1{font-size:clamp(22px,2.7vw,32px);margin:0 0 11px;letter-spacing:-.045em;line-height:1.3}
+.water-dash-hero p{max-width:680px;margin:0;color:#d5edf6;font-size:13px;line-height:1.85}
+.water-hero-symbol{width:100px;height:100px;flex:0 0 100px;opacity:.9;display:grid;place-items:center;position:relative;z-index:2}
+.water-hero-symbol svg{height:84px;width:84px;stroke:#c0f4ff;stroke-width:1.3;fill:rgba(203,247,255,.11)}
+.water-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:13px;margin:0 0 14px}
+.water-section-heading h2{font-size:17px;letter-spacing:-.03em;color:#183a55;margin:0}
+.water-section-heading p{font-size:11px;color:#8597aa;margin:0}
+.water-action-section{margin-top:28px}
+.water-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.water-action-card{background:white;border:1px solid #e2eaf1;border-radius:16px;padding:20px;display:flex;flex-direction:column;min-height:142px;transition:transform .18s,box-shadow .18s,border-color .18s;position:relative}
+.water-action-card:hover{transform:translateY(-3px);border-color:#bedeea;box-shadow:0 12px 30px rgba(18,70,94,.08)}
+.water-action-card .water-action-icon{height:38px;width:38px;display:grid;place-items:center;border-radius:11px;background:#eaf8fb;color:#0b83a8;font-size:19px;margin-bottom:13px}
+.water-action-card strong{font-size:13px;color:#21435e;line-height:1.5}
+.water-action-card small{display:block;margin-top:6px;font-size:11px;color:#8193a5;line-height:1.6;max-width:94%}
+.water-action-card::after{content:'↗';position:absolute;right:20px;top:20px;color:#94b0c2;font-size:17px}
+.water-no-features{background:#fff;border:1px dashed #bdd7e5;padding:20px;border-radius:14px;color:#64839b}
+
+/* FR17 uses inline CSS; stronger scope to preserve consistent look */
+.main .export-page{max-width:1450px;margin:0 auto}
+.main .export-page .export-card{border:1px solid #e0eaf2;border-radius:18px;box-shadow:0 8px 25px rgba(23,69,104,.046);padding:27px;margin-bottom:20px;background:#fff}
+.main .export-page .export-card h2{color:#1c6996;font-weight:800;font-size:18px;letter-spacing:-.02em}
+.main .export-page .export-fields input,.main .export-page .export-fields select{border-radius:10px;border:1px solid #d4e3ec;min-height:43px}
+.main .export-page .export-button{background:linear-gradient(115deg,#0c85c4,#0c68af);border-radius:10px;min-height:42px;padding:11px 17px;font-weight:800;box-shadow:0 7px 15px rgba(10,112,178,.12)}
+.main .export-page .export-table-wrap{border-radius:12px;border:1px solid #e2eaf2;overflow:auto}
+.main .export-page .export-table th{background:#f5f9fc;color:#58748b}
+.main .export-page .export-warning{background:#fff7e9;border:1px solid #f6d6a8;color:#9b6019;border-radius:11px;padding:12px 15px}
+.main .export-page .export-hint{color:#7890a0;line-height:1.8}
+/* Bare table and form pages (UC22 / inspections / plans / stock) */
+.main>form,.main>section,.main>div>form{max-width:1460px}
+.main>table{background:white;border:1px solid #dfeaf2;border-radius:13px}
+.main>p{line-height:1.75}
+.main .panel:empty{display:none}
+
+/* Login – bottled-water warehouse identity */
+.water-login{grid-template-columns:minmax(0,1.08fr) minmax(420px,.92fr);min-height:100vh}
+.water-login .auth-visual{background:radial-gradient(circle at 7% 10%,#177eb4 0,transparent 41%),linear-gradient(140deg,#103b65 0%,#11476b 53%,#075e78 100%);padding:clamp(30px,4vw,56px);position:relative;overflow:hidden;min-height:720px}
+.water-login .auth-visual:after{content:'';position:absolute;width:530px;height:530px;border-radius:50%;border:1px solid rgba(186,235,255,.15);bottom:-300px;left:-100px;box-shadow:0 0 0 70px rgba(185,239,247,.025),0 0 0 145px rgba(185,239,247,.025);pointer-events:none}
+.water-login .auth-visual>.brand{font-size:15px;letter-spacing:-.01em;gap:13px;max-width:490px;position:relative;z-index:2}
+.water-login .water-login-content{position:relative;z-index:2;margin:38px 0 28px;max-width:590px}
+.water-login .water-label{font-size:10px;color:#aee4f2;letter-spacing:2px;font-weight:800;text-transform:uppercase;margin-bottom:16px}
+.water-login .water-login-content h1{font-size:clamp(29px,3.5vw,47px);line-height:1.23;letter-spacing:-.052em;margin:0 0 19px;font-weight:800}
+.water-login .water-login-content h1 em{font-style:normal;color:#7de5ea}
+.water-login .water-login-content>p{color:#d7edf4;font-size:14px;line-height:1.9;max-width:490px;margin:0 0 26px}
+.water-login .water-keywords{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:34px}
+.water-login .water-keywords span{border:1px solid rgba(214,247,251,.20);color:#dcf7f9;border-radius:100px;background:rgba(237,253,255,.075);padding:9px 13px;font-weight:600;font-size:11px}
+.water-login .water-product-scene{width:min(460px,100%);min-height:186px;display:flex;align-items:end;gap:15px;padding:24px 24px 18px;background:linear-gradient(110deg,rgba(208,240,254,.13),rgba(222,255,255,.05));border:1px solid rgba(222,255,255,.17);border-radius:19px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07);position:relative}
+.water-login .water-product-scene:before{content:'LÔ HÀNG  •  CHẤT LƯỢNG  •  TỒN KHO';position:absolute;top:15px;left:22px;letter-spacing:1.2px;font-weight:800;font-size:9px;color:#9bd9e8}
+.water-login .water-box{width:63px;height:69px;border:1px solid rgba(201,243,249,.5);border-radius:8px;background:linear-gradient(135deg,#60b6d6 0%,#3586bd 100%);display:grid;place-items:center;color:white;font-size:24px;box-shadow:0 12px 14px rgba(7,37,62,.17);position:relative}
+.water-login .water-box:after{content:'500 ml';font-size:8px;letter-spacing:.1px;background:rgba(255,255,255,.8);color:#157099;font-weight:800;padding:4px 6px;position:absolute;bottom:8px;border-radius:3px}
+.water-login .water-bottle{position:relative;width:53px;height:110px;border-radius:11px 11px 13px 13px;border:2px solid rgba(255,255,255,.68);background:linear-gradient(100deg,rgba(233,254,255,.13),rgba(198,240,248,.51),rgba(198,240,248,.1));box-shadow:0 12px 13px rgba(6,40,63,.17)}
+.water-login .water-bottle:before{content:'';position:absolute;width:21px;height:16px;top:-16px;left:14px;border-radius:5px 5px 0 0;background:#c6eef7;border:1px solid white}
+.water-login .water-bottle:after{content:'NƯỚC SUỐI';position:absolute;top:39px;left:4px;right:4px;padding:7px 2px;background:#fff;color:#0a74a3;text-align:center;font-size:6px;font-weight:800;border-radius:3px}
+.water-login .water-bottle.small{height:86px;width:44px}.water-login .water-bottle.small:before{left:10px}
+.water-login .water-visual-bottom{position:relative;z-index:2;color:#b7d8e5;font-size:11px}
+.water-login .auth-card-wrap{background:radial-gradient(circle at 50% 20%,#eaf6fc 0,transparent 47%),#f4f8fb;padding:30px}
+.water-login .auth-card{width:min(450px,100%);padding:clamp(28px,3.2vw,43px);border:1px solid #dfeaf1;box-shadow:0 22px 66px rgba(20,58,89,.08);border-radius:23px}
+.water-login .water-card-top{display:flex;align-items:center;gap:12px;margin-bottom:25px}
+.water-login .water-card-top .brand-mark{margin:0;box-shadow:0 8px 16px rgba(14,123,174,.12)}
+.water-login .water-card-top span{font-size:10px;letter-spacing:1px;color:#91a1af;font-weight:800}
+.water-login .auth-card h2{font-size:26px;letter-spacing:-.045em;margin-bottom:7px;color:#193955}
+.water-login .auth-card p{line-height:1.7;color:#7a90a4;font-size:12px;margin-bottom:26px}
+.water-login .auth-card .field{margin-bottom:18px}.water-login .auth-card label{font-size:12px}
+.water-login .auth-card .input{height:47px;padding:11px 13px;border:1px solid #d5e2ed;font-size:13px}
+.water-login .auth-card .btn{width:100%;min-height:48px;font-size:13px;margin-top:5px}
+.water-login .water-password-wrap{position:relative}.water-login .water-password-wrap .input{padding-right:73px}
+.water-login .water-password-toggle{position:absolute;right:7px;top:7px;border:0;background:#edf6fa;color:#266d90;border-radius:7px;min-height:32px;padding:6px 10px;cursor:pointer;font-size:11px;font-weight:700}
+.water-login .water-login-note{margin-top:22px;padding-top:18px;border-top:1px solid #edf1f5;display:flex;gap:9px;align-items:flex-start;color:#8a9cae;font-size:11px;line-height:1.65}
+
+/* Responsive adjustments */
+@media(max-width:1180px){.sidebar{width:230px;flex-basis:230px}.main{padding:25px 22px}.water-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-grid{gap:11px}.stat{padding:17px 14px}.water-login .auth-visual{padding:35px}}
+@media(max-width:820px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.water-login{grid-template-columns:1fr}.water-login .auth-visual{min-height:auto;padding:25px 30px}.water-login .water-login-content{margin:25px 0 0}.water-login .water-login-content h1{font-size:29px}.water-login .water-login-content>p,.water-login .water-product-scene,.water-login .water-keywords,.water-login .water-visual-bottom{display:none}.water-login .auth-card-wrap{min-height:65vh}.water-login .auth-card{margin:0}}
+@media(max-width:760px){.topbar{height:68px;min-height:68px;gap:10px}.mobile-nav-toggle{display:inline-flex;flex:0 0 auto;font-size:11px}.topbar .brand{font-size:11px;line-height:1.4;max-width:calc(100% - 145px)}.topbar .brand-mark{width:34px;height:34px;min-width:34px;font-size:17px;border-radius:10px}.top-user .avatar{width:34px;height:34px}.top-user .uname{display:none}.app-shell{display:block;min-height:calc(100vh - 130px)}.sidebar{position:relative;top:auto;height:auto;max-height:360px;width:100%;display:none;overflow-y:auto;padding:12px;border-bottom:1px solid #e0eaf3;border-right:0}.menu-open .sidebar{display:block}.sidebar .nav-text,.sidebar .nav-label{display:initial}.sidebar .nav-link{justify-content:flex-start;padding:9px 11px}.main{padding:19px 14px 34px}.page-heading{flex-direction:column;align-items:flex-start;margin-bottom:20px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:92px;padding:14px;gap:10px}.stat-icon{min-width:39px;height:39px;font-size:19px}.stat strong{font-size:23px}.water-dash-hero{padding:24px 21px;border-radius:17px}.water-hero-symbol{display:none}.water-action-grid{grid-template-columns:1fr}.water-section-heading{display:block}.water-section-heading p{margin-top:5px}.water-action-card{min-height:110px}.split,.form-grid{grid-template-columns:1fr}.footer{padding:12px 16px}.main .export-page .export-card{padding:16px}}
+@media(max-width:480px){.topbar .brand{font-size:10px;gap:5px}.water-login .auth-visual{padding:21px}.water-login .water-login-content h1{font-size:25px}.water-login .auth-card-wrap{padding:20px 14px}.water-login .auth-card{padding:26px 20px}.water-dash-hero h1{font-size:22px}.water-login .water-brand-mark{height:38px;width:38px;min-width:38px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

@@ -1,0 +1,104 @@
+/* Quản lý kho hàng (Mỹ Oanh) — giới hạn toàn bộ style trong .warehouses-page */
+.warehouses-page {
+  --wk-ink:#18334c;--wk-deep:#123a56;--wk-primary:#087fc0;--wk-muted:#71879b;--wk-border:#dfebf3;
+  width:100%;max-width:1540px;margin:0 auto;padding:0 0 36px;color:var(--wk-ink);
+}
+.warehouses-page *{box-sizing:border-box}
+.warehouse-intro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;margin-bottom:22px}
+.warehouse-eyebrow{letter-spacing:.1em;color:#16849e;font-size:11px;font-weight:800;margin-bottom:9px}
+.warehouse-eyebrow span{color:#a4bccb;margin:0 6px}
+.warehouse-intro h1{font-size:clamp(24px,2.4vw,32px);color:var(--wk-deep);line-height:1.3;margin:0 0 7px;letter-spacing:-.025em}
+.warehouse-intro p{margin:0;color:var(--wk-muted);line-height:1.6;font-size:13px}
+.warehouse-primary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;border-radius:10px;padding:11px 19px;color:#fff!important;background:linear-gradient(110deg,#0b91c8,#176abc);font-weight:700;border:0;cursor:pointer;text-decoration:none;box-shadow:0 5px 13px #086ca722;white-space:nowrap}
+.warehouse-primary:hover{filter:brightness(.95)}
+.warehouse-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:white;border:1px solid #d6e4ee;padding:10px 16px;border-radius:10px;color:#285473;font-weight:700;cursor:pointer;text-decoration:none}
+.warehouse-secondary:hover{background:#eff8fd;border-color:#86bbd8}
+.warehouse-primary:focus-visible,.warehouse-secondary:focus-visible,.warehouse-mini-btn:focus-visible,.warehouse-close:focus-visible,.warehouse-clear:focus-visible{outline:3px solid #5cd2ea;outline-offset:2px}
+.warehouse-alert{padding:13px 15px;margin:0 0 16px;border-radius:12px;line-height:1.6;font-size:13px;font-weight:600}
+.warehouse-alert-error{background:#fff2f1;border:1px solid #f6ceca;color:#a62f36}
+.warehouse-alert-info{background:#effaff;border:1px solid #b8deee;color:#176a8d}
+.warehouse-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.warehouse-stat{display:flex;gap:12px;align-items:center;background:white;border:1px solid var(--wk-border);border-radius:15px;min-width:0;padding:16px 17px;box-shadow:0 3px 13px #124a7209}
+.warehouse-stat-icon{display:grid;place-items:center;border-radius:12px;width:43px;height:43px;flex:0 0 43px;background:#e2f2ff;color:#1680bc;font-size:19px;font-weight:800}
+.warehouse-stat-icon.is-success{background:#dcf8ea;color:#168c60}
+.warehouse-stat-icon.is-warm{background:#fff0d9;color:#ae721d}
+.warehouse-stat-icon.is-info{background:#dff5f7;color:#068e9c}
+.warehouse-stat small{font-size:11px;display:block;color:#78899d;line-height:1.5;font-weight:600}
+.warehouse-stat strong{display:block;margin-top:2px;color:#1b3b54;font-size:25px;line-height:1.2;font-variant-numeric:tabular-nums}
+.warehouse-box{background:#fff;border:1px solid var(--wk-border);border-radius:17px;box-shadow:0 7px 25px #16496a0a;padding:22px;min-width:0;margin-bottom:18px}
+.warehouse-box-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.warehouse-box-heading h2{margin:0 0 6px;font-size:18px;color:#1d3b54;line-height:1.4}
+.warehouse-box-heading p{margin:0;color:#7e90a0;font-size:12px;line-height:1.6}
+.warehouse-search{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+.warehouse-search-field{display:flex;align-items:center;gap:10px;border:1px solid #d7e4ee;border-radius:10px;background:#f9fcfe;padding:0 12px;flex:1 1 260px;min-width:0}
+.warehouse-search-field span{font-size:23px;color:#7694a8}
+.warehouse-search-field input{width:100%;height:45px;border:0;outline:0;background:transparent;font-size:13px;color:#27465e}
+.warehouse-search-field:focus-within{border-color:#278fc7;box-shadow:0 0 0 3px #42b5e320}
+.warehouse-clear{font-size:12px;color:#1684b6;text-decoration:none;padding:10px}
+.warehouse-table-scroll{border:1px solid #e3ebf2;border-radius:12px;overflow:hidden;width:100%}
+.warehouse-table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px}
+.warehouse-table .wk-col-code{width:11%}.warehouse-table .wk-col-info{width:29%}.warehouse-table .wk-col-capacity{width:13%}.warehouse-table .wk-col-status{width:15%}.warehouse-table .wk-col-stock{width:12%}.warehouse-table .wk-col-actions{width:20%}
+.warehouse-table thead{background:#eff7fa}
+.warehouse-table th{padding:12px 10px;text-align:left;color:#5c768b;text-transform:uppercase;font-size:10px;letter-spacing:.03em;font-weight:800;line-height:1.5}
+.warehouse-table tbody tr{border-top:1px solid #e8eef4}
+.warehouse-table tbody tr:hover{background:#f8fcff}
+.warehouse-table td{padding:12px 10px;vertical-align:middle;color:#435e73;line-height:1.55;overflow-wrap:anywhere}
+.warehouse-code{color:#107fb4;font-weight:800;font-size:11.5px}
+.warehouse-name{display:block;color:#17334a;font-size:12px;margin-bottom:4px}
+.warehouse-line-meta{display:block;font-size:11px;line-height:1.55;color:#778b9b;margin-top:2px}
+.warehouse-number{font-variant-numeric:tabular-nums;font-weight:800;color:#395b70!important;white-space:nowrap}
+.warehouse-status{display:inline-flex;gap:6px;align-items:center;font-size:10px;font-weight:700;padding:6px 9px;border-radius:25px;white-space:nowrap}
+.warehouse-status span{font-size:7px}
+.warehouse-status-active{background:#e0f8ed;color:#198258}
+.warehouse-status-locked{background:#fff0df;color:#9b611e}
+.warehouse-secondary-text{display:block;margin-top:3px;color:#ab7b37;font-size:10px}
+.warehouse-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.warehouse-actions form{margin:0}
+.warehouse-mini-btn{display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;padding:7px 9px;border-radius:8px;border:1px solid #cde4f4;background:#f0f9ff;color:#116ea6;font-weight:700;cursor:pointer;white-space:nowrap;text-decoration:none}
+.warehouse-mini-btn:hover{background:#dff2fc}
+.warehouse-mini-danger{background:#fff7f7;border-color:#f5d7d7;color:#b64e4e}
+.warehouse-mini-danger:hover{background:#ffebeb}
+.warehouse-empty{text-align:center;padding:36px 15px!important}
+.warehouse-empty strong{display:block;color:#315a73;font-size:13px}
+.warehouse-empty span{display:block;color:#7b93a1;font-size:12px;margin-top:5px}
+.warehouse-footnote{font-size:11.5px;color:#7a8c9d;line-height:1.65;margin:13px 0 0}
+.warehouse-footnote span{color:#1698bb;margin-right:4px}
+.warehouse-editor{scroll-margin-top:24px}
+.warehouse-editor-heading{margin-bottom:15px}
+.warehouse-close{display:grid;place-items:center;width:34px;height:34px;font-size:23px;text-decoration:none;border-radius:9px;background:#f2f6f9;color:#758ba1;flex:0 0 auto}
+.warehouse-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}
+.warehouse-field-full{grid-column:1/-1}
+.warehouse-field{min-width:0}
+.warehouse-field label{display:block;color:#3e5b72;font-size:12px;font-weight:800;margin-bottom:7px}
+.warehouse-field label em{color:#d94555;font-style:normal}
+.warehouse-field input,.warehouse-field select{display:block;width:100%;height:45px;min-width:0;max-width:100%;background:#fff;border:1px solid #d5e2ec;border-radius:9px;padding:0 13px;color:#28475f;font-size:13px;transition:border-color .15s,box-shadow .15s}
+.warehouse-field input:focus,.warehouse-field select:focus{outline:0;border-color:#128bca;box-shadow:0 0 0 3px #149de523}
+.warehouse-field input[readonly]{background:#f3f6f9;color:#647b8e}
+.warehouse-field input[aria-invalid="true"],.warehouse-field select[aria-invalid="true"]{border-color:#d55359}
+.warehouse-field-error{display:block;color:#bd3e46;font-size:11px;line-height:1.5;margin-top:5px}
+.warehouse-form-note{background:#eff9fc;border-radius:10px;padding:12px 14px;font-size:11.5px;line-height:1.6;color:#5d8597}
+.warehouse-form-buttons{border-top:1px solid #e3eaf0;display:flex;gap:10px;flex-wrap:wrap;padding-top:16px}
+@media(max-width:1170px){.warehouse-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.warehouse-table th{font-size:9.5px;padding:10px 7px}.warehouse-table td{padding:11px 7px}.warehouse-mini-btn{font-size:10px;padding:7px 8px}}
+@media(max-width:850px){
+ .warehouse-table-scroll{overflow:visible;border:0}
+ .warehouse-table,.warehouse-table tbody,.warehouse-table tr,.warehouse-table td{display:block;width:100%}
+ .warehouse-table thead,.warehouse-table colgroup{display:none}
+ .warehouse-table tbody tr{border:1px solid #e3ebf1;border-radius:13px;padding:9px 13px;margin:0 0 10px}
+ .warehouse-table td{display:flex;align-items:flex-start;gap:14px;justify-content:space-between;padding:8px 0;border:0!important;text-align:right;min-height:32px}
+ .warehouse-table td:before{content:attr(data-label);font-weight:800;color:#6a8193;font-size:11px;text-align:left;flex:0 0 105px}
+ .warehouse-table td:not(:first-child){border-top:1px solid #f1f4f8!important}
+ .warehouse-table td[data-label="Thông tin kho"]{display:block;text-align:left}
+ .warehouse-table td[data-label="Thông tin kho"]:before{display:block;margin-bottom:5px}
+ .warehouse-table td[data-label="Thao tác"] .warehouse-actions{justify-content:flex-end}
+ .warehouse-table .warehouse-empty{display:block;text-align:center}
+ .warehouse-table .warehouse-empty:before{display:none}
+}
+@media(max-width:650px){
+ .warehouse-intro{align-items:stretch}.warehouse-intro .warehouse-primary{width:100%}
+ .warehouse-stats{gap:9px}.warehouse-stat{padding:12px 10px;gap:9px}.warehouse-stat-icon{width:36px;height:36px;flex-basis:36px;font-size:16px}
+ .warehouse-stat strong{font-size:20px}.warehouse-stat small{font-size:10px}
+ .warehouse-box{padding:15px;border-radius:14px}
+ .warehouse-search .warehouse-secondary{flex:1}
+ .warehouse-form{grid-template-columns:1fr}.warehouse-field-full{grid-column:auto}
+ .warehouse-form-buttons>*{flex:1}
+}

@@ -28,3 +28,12 @@ $fmt = static fn($x) => number_format((float)$x, 2, ',', '.');
         </tbody>
     </table></div>
 </section>
+
+
+<!-- BEGIN FR19_PRINT_MY_OANH -->
+<div class="panel" style="margin-top:16px">
+    <a class="btn btn-primary" target="_blank" rel="noopener" href="<?= BASE_URL ?>/prints/preview?type=XUAT&amp;id=<?= rawurlencode((string)$export['MaPhieuXuat']) ?>">
+       Xem trước / In phiếu xuất
+    </a>
+</div>
+<!-- END FR19_PRINT_MY_OANH -->

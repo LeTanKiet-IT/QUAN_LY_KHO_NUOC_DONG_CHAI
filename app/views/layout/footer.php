@@ -6,7 +6,7 @@
 
 <footer class="footer">
     <span>
-        © <?= date('Y') ?> Quản lý kho hàng · Nhóm Đom Đóm
+        © <?= date('Y') ?> Kho nước suối đóng chai · Nhóm Đom Đóm
     </span>
 
     <span>
@@ -14,6 +14,8 @@
     </span>
 </footer>
 
+
+<script defer src="<?= BASE_URL ?>/assets/water-ui.js?v=01873769c9"></script>
 </body>
 </html>
 

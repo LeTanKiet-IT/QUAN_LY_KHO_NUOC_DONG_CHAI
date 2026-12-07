@@ -29,6 +29,8 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
     <title><?= htmlspecialchars($title ?? APP_NAME) ?></title>
 
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/app.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/ui-pro.css?v=1">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/water-ui.css?v=20261206">
 </head>
 
 <body>
@@ -38,8 +40,8 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
 <header class="topbar">
 
     <a class="brand" href="<?= BASE_URL ?>/">
-        <span class="brand-mark">▦</span>
-        QUẢN LÝ KHO HÀNG
+        <span class="brand-mark" aria-hidden="true">💧</span>
+        KHO NƯỚC SUỐI ĐÓNG CHAI
     </a>
 
     <div class="top-user">
@@ -77,6 +79,16 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
             <span class="nav-text">Trang chủ</span>
 
         </a>
+
+                <!-- BEGIN UC_WAREHOUSE_MY_OANH -->
+        <?php if (strtoupper(trim((string)($u['MaVaiTro'] ?? ''))) === 'ADMIN'): ?>
+        <a class="nav-link <?= str_contains($path, '/warehouses') ? 'active' : '' ?>"
+           href="<?= BASE_URL ?>/warehouses">
+            <span class="ico" aria-hidden="true">▦</span>
+            <span class="nav-text">Quản lý kho hàng</span>
+        </a>
+        <?php endif; ?>
+        <!-- END UC_WAREHOUSE_MY_OANH -->
 
         <!-- Quản lý tài khoản: Admin -->
         <a
@@ -195,6 +207,19 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
             <span class="ico">▤</span>
             <span class="nav-text">Quản lý thành phẩm</span>
         </a>
+                <!-- BEGIN FR14_FR15_FR19_MY_OANH -->
+        <?php if (($u['MaVaiTro'] ?? '') === 'ADMIN' || in_array('KHO_DIEUPHOI', $u['permissions'] ?? [], true)): ?>
+        <a class="nav-link <?= str_contains($path, '/dispatch') ? 'active' : '' ?>" href="<?= BASE_URL ?>/dispatch">
+            <span class="ico">⇄</span><span class="nav-text">Điều phối nhập / xuất kho</span>
+        </a>
+        <?php endif; ?>
+        <?php if (($u['MaVaiTro'] ?? '') === 'ADMIN' || in_array('NHAPXUATTON_XEM', $u['permissions'] ?? [], true)): ?>
+        <a class="nav-link <?= str_contains($path, '/movements') ? 'active' : '' ?>" href="<?= BASE_URL ?>/movements">
+            <span class="ico">▥</span><span class="nav-text">Theo dõi Nhập - Xuất - Tồn</span>
+        </a>
+        <?php endif; ?>
+        <!-- END FR14_FR15_FR19_MY_OANH -->
+
         <!-- Đăng xuất -->
         <div class="sidebar-bottom">
 
@@ -225,8 +250,6 @@ $hasPermission = function (string $permission) use ($isAdmin, $permissions): boo
             </div>
         <?php endif; ?>
 
-</body>
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -244,4 +267,3 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
-</html>
