@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Máy chủ: 127.0.0.1
--- Thời gian đã tạo: Th12 05, 2026 lúc 03:21 PM
+-- Thời gian đã tạo: Th12 07, 2026 lúc 12:28 PM
 -- Phiên bản máy phục vụ: 10.11.16-MariaDB
--- Phiên bản PHP: 8.3.36
+-- Phiên bản PHP: 8.5.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -701,9 +701,9 @@ CREATE TABLE `phieu_hang_loi` (
 -- Đang đổ dữ liệu cho bảng `phieu_hang_loi`
 --
 
-INSERT INTO `phieu_hang_loi` (`MaPhieu`, `NgayLap`, `LoaiHang`, `MaHang`, `TenHang`, `SoLuong`, `DonViTinh`, `LyDo`, `HuongXuLy`, `NhaCungCap`, `TrangThai`, `GhiChu`, `HinhAnh`, `MaNguoiLap`, `NgayTao`) VALUES
-('HL001', '2026-09-05', 'NGUYEN_LIEU', 'NL002', 'Chai PET 500ml', 500.00, 'Cái', 'Bị móp', 'TRA_NCC', 'Công ty Nhựa ABC', 'DANG_XU_LY', 'Chai bị móp, không đạt chất lượng.', NULL, 'TK001', '2026-10-27 22:01:04'),
-('HL002', '2026-09-08', 'NGUYEN_LIEU', 'NL003', 'Nắp chai', 1000.00, 'Cái', 'Nứt, vỡ', 'TAI_CHE', NULL, 'DA_XU_LY', 'Đã chuyển sang khu tái chế.', NULL, 'TK001', '2026-10-27 22:01:04');
+INSERT INTO `phieu_hang_loi` (`MaPhieu`, `NgayLap`, `LoaiHang`, `MaHang`, `TenHang`, `SoLuong`, `DonViTinh`, `LyDo`, `HuongXuLy`, `NhaCungCap`, `NguonTraVe`, `TrangThai`, `GhiChu`, `HinhAnh`, `MaNguoiLap`, `NgayTao`) VALUES
+('HL001', '2026-09-05', 'NGUYEN_LIEU', 'NL002', 'Chai PET 500ml', 500.00, 'Cái', 'Bị móp', 'TRA_NCC', 'Công ty Nhựa ABC', NULL, 'DANG_XU_LY', 'Chai bị móp, không đạt chất lượng.', NULL, 'TK001', '2026-10-27 22:01:04'),
+('HL002', '2026-09-08', 'NGUYEN_LIEU', 'NL003', 'Nắp chai', 1000.00, 'Cái', 'Nứt, vỡ', 'TAI_CHE', NULL, NULL, 'DA_XU_LY', 'Đã chuyển sang khu tái chế.', NULL, 'TK001', '2026-10-27 22:01:04');
 
 -- --------------------------------------------------------
 
@@ -837,14 +837,9 @@ CREATE TABLE `ton_kho` (
 --
 
 INSERT INTO `ton_kho` (`MaKho`, `MaHang`, `SoLuongTon`) VALUES
-('KHO01', 'NL001', 520.00),
-('KHO01', 'NL002', 12000.00),
-('KHO01', 'NL003', 9000.00),
-('KHO01', 'NL004', 800.00),
-('KHO01', 'TP001', 20.00),
-('KHO01', 'TP003', 500.00),
-('KHO02', 'NL001', 20.00),
-('KHO02', 'TP001', 10.00),
+('KHO01', 'NL002', 20.00),
+('KHO01', 'NL003', 5.00),
+('KHO02', 'TP001', 2.00),
 ('KHO02', 'TP002', 2.00);
 
 -- --------------------------------------------------------

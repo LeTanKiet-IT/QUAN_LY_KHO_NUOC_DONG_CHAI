@@ -169,10 +169,21 @@ $routes = [
         'detail'
     ],
 
-    // Quản lý nguyên liệu - chỉ giao diện
+    
+    // Quản lý nguyên liệu
     'GET /materials' => [
         MaterialsController::class,
         'index'
+    ],
+
+    'POST /materials/save' => [
+        MaterialsController::class,
+        'save'
+    ],
+
+    'POST /materials/delete' => [
+        MaterialsController::class,
+        'delete'
     ],
     // Kiểm định lô hàng
     'GET /inspection' => [
